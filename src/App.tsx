@@ -18,7 +18,12 @@ import type {
   WebsitePage,
   WorkflowStatus,
 } from './types/cms';
-import { extractFriendlyErrorMessage, firebaseMeta, testConnection } from './lib/firebase';
+import {
+  extractFriendlyErrorMessage,
+  firebaseMeta,
+  isTransientOfflineError,
+  testConnection,
+} from './lib/firebase';
 import { EMPTY_CMS_DATA } from './lib/seedData';
 import {
   canRoleViewLogs,
@@ -94,7 +99,14 @@ export default function App() {
       setLoading(true);
       setLoadError(null);
       try {
-        const loaded = await loadCmsData(role);
+        let loaded: CmsData;
+        try {
+          loaded = await loadCmsData(role);
+        } catch (firstErr) {
+          if (!isTransientOfflineError(firstErr)) throw firstErr;
+          await new Promise((resolve) => setTimeout(resolve, 1200));
+          loaded = await loadCmsData(role);
+        }
         setData(loaded);
       } catch (err) {
         const msg = extractFriendlyErrorMessage(err, 'Gagal memuat data dari Firebase Firestore.');
@@ -133,11 +145,7 @@ export default function App() {
 
   // Validate Firestore connectivity once on startup
   useEffect(() => {
-    testConnection().then((res) => {
-      if (res.offline) {
-        setLoadError('Koneksi ke Firebase Firestore sedang offline.');
-      }
-    });
+    void testConnection();
   }, []);
 
   // Auth Readiness Gate
@@ -159,8 +167,19 @@ export default function App() {
   // Load CMS data strictly after auth state is resolved
   useEffect(() => {
     if (!authReady) return;
-    refreshData(adminUser?.role ?? null);
+    void refreshData(adminUser?.role ?? null);
   }, [authReady, adminUser?.id, adminUser?.role, refreshData]);
+
+  // Automatically recover when internet connectivity returns
+  useEffect(() => {
+    function handleOnline() {
+      if (authReady && loadError) {
+        void refreshData(adminUser?.role ?? null);
+      }
+    }
+    window.addEventListener('online', handleOnline);
+    return () => window.removeEventListener('online', handleOnline);
+  }, [authReady, loadError, adminUser?.role, refreshData]);
 
   // Keep browser tab title synced with CMS profile
   useEffect(() => {

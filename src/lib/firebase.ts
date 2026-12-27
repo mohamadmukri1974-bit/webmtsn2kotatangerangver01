@@ -1,12 +1,20 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
+import { doc, getDocFromServer, initializeFirestore } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 const app = initializeApp(firebaseConfig);
 
 // CRITICAL: Pass firestoreDatabaseId explicitly so the app connects to the provisioned Enterprise database.
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+// experimentalAutoDetectLongPolling prevents false offline/unavailable errors behind iframes, proxies, or mobile networks.
+export const db = initializeFirestore(
+  app,
+  {
+    experimentalAutoDetectLongPolling: true,
+    ignoreUndefinedProperties: true,
+  },
+  firebaseConfig.firestoreDatabaseId,
+);
 export const auth = getAuth(app);
 
 export const firebaseMeta = {
@@ -40,6 +48,17 @@ export interface FirestoreErrorInfo {
       email?: string | null;
     }[];
   };
+}
+
+export function isTransientOfflineError(err: unknown): boolean {
+  const raw = err instanceof Error ? err.message : String(err || '');
+  const lower = raw.toLowerCase();
+  return (
+    lower.includes('the client is offline') ||
+    lower.includes('could not reach cloud firestore') ||
+    lower.includes('code=unavailable') ||
+    lower.includes('network-request-failed')
+  );
 }
 
 export function handleFirestoreError(
@@ -82,6 +101,9 @@ export function extractFriendlyErrorMessage(err: unknown, fallback: string): str
       ) {
         return `Akses ditolak oleh aturan keamanan Firestore (${parsed.operationType || 'akses'} ${parsed.path || ''}). Pastikan akun Anda memiliki hak akses yang sesuai.`;
       }
+      if (isTransientOfflineError(parsed.error)) {
+        return 'Koneksi ke Firebase Firestore sedang tidak stabil atau offline. Periksa jaringan internet Anda lalu klik Coba Lagi.';
+      }
       return parsed.error;
     }
   } catch {
@@ -90,8 +112,8 @@ export function extractFriendlyErrorMessage(err: unknown, fallback: string): str
   if (raw.includes('Quota exceeded')) {
     return 'Kuota harian Firestore telah tercapai. Kuota akan direset besok (tengah malam Pacific).';
   }
-  if (raw.includes('the client is offline')) {
-    return 'Koneksi ke Firebase Firestore sedang offline. Periksa jaringan internet Anda.';
+  if (isTransientOfflineError(raw)) {
+    return 'Koneksi ke Firebase Firestore sedang tidak stabil atau offline. Periksa jaringan internet Anda lalu klik Coba Lagi.';
   }
   return raw || fallback;
 }
@@ -100,16 +122,24 @@ let connectionTested = false;
 
 export async function testConnection(): Promise<{ ok: boolean; offline?: boolean }> {
   if (connectionTested) return { ok: true };
-  connectionTested = true;
-  try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-    return { ok: true };
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
-      return { ok: false, offline: true };
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      await getDocFromServer(doc(db, 'test', 'connection'));
+      connectionTested = true;
+      return { ok: true };
+    } catch (error) {
+      if (isTransientOfflineError(error)) {
+        if (attempt === 0) {
+          await new Promise((resolve) => setTimeout(resolve, 1200));
+          continue;
+        }
+        console.error('Please check your Firebase configuration.');
+        return { ok: false, offline: true };
+      }
+      // Permission denied on default-deny test/connection confirms live server connectivity.
+      connectionTested = true;
+      return { ok: true };
     }
-    // Permission denied on default-deny test/connection confirms live server connectivity.
-    return { ok: true };
   }
+  return { ok: false, offline: true };
 }
