@@ -1,0 +1,325 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-madrasah-950: #0B1E3B;
+  --color-madrasah-900: #102B52;
+  --color-deep-blue: #163B70;
+  --color-madrasah-800: #1D4ED8;
+  --color-madrasah-700: #2563EB;
+  --color-madrasah-600: #06B6D4;
+  --color-cyan: #06B6D4;
+  --color-purple: #6941C6;
+  --color-madrasah-100: #DBEAFE;
+  --color-madrasah-50: #EFF6FF;
+
+  --color-gold-700: #8F6B1A;
+  --color-gold-600: #B38A2E;
+  --color-gold-500: #C89E3C;
+  --color-gold-400: #D6AE54;
+  --color-gold-300: #E5C77E;
+  --color-gold-200: #F2DFAD;
+
+  --color-paper: #F1F5F9;
+  --color-surface: #FFFFFF;
+  --color-surface-muted: #F1F5F9;
+  --color-surface-subtle: #F8FAFC;
+  --color-ink: #0F172A;
+  --color-ink-muted: #475569;
+  --color-ink-subtle: #64748B;
+  --color-hairline: #E2E8F0;
+  --shadow-card: 0 4px 20px rgba(16, 43, 82, 0.05), 0 1px 3px rgba(16, 43, 82, 0.04);
+  --shadow-card-hover: 0 18px 40px rgba(16, 43, 82, 0.11), 0 4px 12px rgba(37, 99, 235, 0.08);
+  --shadow-glass: 0 10px 32px rgba(16, 43, 82, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    scroll-behavior: smooth;
+    scroll-padding-top: 5.5rem;
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    overflow-x: clip;
+    min-height: 100dvh;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background-color: rgba(37, 99, 235, 0.16);
+    color: #102B52;
+  }
+
+  button, a, input, select, textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button, a, select, input[type="checkbox"], input[type="radio"] {
+    touch-action: manipulation;
+  }
+
+  @media (max-width: 639px) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+    select,
+    textarea {
+      font-size: 16px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+.font-editorial {
+  font-family: var(--font-sans);
+  letter-spacing: -0.02em;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.drop-cap::first-letter {
+  font-family: var(--font-sans);
+  font-size: 2.9rem;
+  line-height: 0.85;
+  font-weight: 700;
+  float: left;
+  margin-right: 0.6rem;
+  margin-top: 0.2rem;
+  color: #102B52;
+}
+
+.subtle-lattice {
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(214, 174, 84, 0.22) 1px, transparent 0);
+  background-size: 26px 26px;
+}
+
+@keyframes heroFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-hero-up {
+  animation: heroFadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-hero-up-delay {
+  animation: heroFadeUp 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
+
+.animate-modal-in {
+  animation: modalIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-toast-in {
+  animation: toastIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.reveal-section {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal-section.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ============================================================================
+   Ultra Modern Glassmorphism CMS Utilities
+   Palette: #102B52 · #2563EB · #163B70 · #06B6D4 · #6941C6 · #FFFFFF · #F1F5F9 · #D6AE54
+   ============================================================================ */
+
+.glass-mesh-bg {
+  background-color: #F1F5F9;
+  background-image:
+    radial-gradient(at 8% 12%, rgba(37, 99, 235, 0.14) 0px, transparent 48%),
+    radial-gradient(at 92% 8%, rgba(6, 182, 212, 0.16) 0px, transparent 45%),
+    radial-gradient(at 82% 88%, rgba(105, 65, 198, 0.13) 0px, transparent 50%),
+    radial-gradient(at 15% 85%, rgba(214, 174, 84, 0.11) 0px, transparent 45%),
+    linear-gradient(135deg, #F1F5F9 0%, #EEF4FC 48%, #F4F1FC 100%);
+  background-attachment: fixed;
+}
+
+@media (max-width: 1024px) {
+  .glass-mesh-bg {
+    background-attachment: scroll;
+  }
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.overflow-x-auto,
+.overflow-y-auto {
+  -webkit-overflow-scrolling: touch;
+}
+
+.glass-mesh-dark {
+  background-color: #102B52;
+  background-image:
+    radial-gradient(at 12% 18%, rgba(37, 99, 235, 0.45) 0px, transparent 50%),
+    radial-gradient(at 88% 16%, rgba(6, 182, 212, 0.34) 0px, transparent 46%),
+    radial-gradient(at 78% 86%, rgba(105, 65, 198, 0.38) 0px, transparent 50%),
+    linear-gradient(160deg, #102B52 0%, #163B70 55%, #0B1E3B 100%);
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow:
+    0 10px 30px rgba(16, 43, 82, 0.06),
+    0 1px 2px rgba(16, 43, 82, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.glass-card-hover {
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.22s ease,
+    background-color 0.22s ease;
+}
+
+.glass-card-hover:hover {
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(37, 99, 235, 0.32);
+  box-shadow:
+    0 18px 40px rgba(16, 43, 82, 0.1),
+    0 4px 12px rgba(37, 99, 235, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+  transform: translateY(-2px);
+}
+
+.glass-panel {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  box-shadow:
+    0 12px 36px rgba(16, 43, 82, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+.glass-header {
+  background: rgba(255, 255, 255, 0.68);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow: 0 4px 24px rgba(16, 43, 82, 0.05);
+}
+
+.glass-sidebar {
+  background:
+    radial-gradient(circle at 0% 0%, rgba(6, 182, 212, 0.18), transparent 42%),
+    radial-gradient(circle at 100% 95%, rgba(105, 65, 198, 0.24), transparent 46%),
+    linear-gradient(180deg, rgba(16, 43, 82, 0.94) 0%, rgba(22, 59, 112, 0.93) 52%, rgba(11, 30, 59, 0.96) 100%);
+  backdrop-filter: blur(24px) saturate(135%);
+  -webkit-backdrop-filter: blur(24px) saturate(135%);
+  border-right: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 8px 0 32px rgba(16, 43, 82, 0.14);
+}
+
+.glass-modal {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 28px 64px rgba(16, 43, 82, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+.glass-input {
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.42);
+  color: #0F172A;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+.glass-input:hover {
+  border-color: rgba(37, 99, 235, 0.45);
+}
+
+.glass-input:focus {
+  background: #FFFFFF;
+  border-color: #2563EB;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  outline: none;
+}
+
+.cms-nav-active {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.92) 0%, rgba(6, 182, 212, 0.78) 100%);
+  box-shadow:
+    0 8px 20px rgba(37, 99, 235, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.glass-blob {
+  pointer-events: none;
+  filter: blur(64px);
+  opacity: 0.5;
+}
+

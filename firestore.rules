@@ -1,0 +1,863 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Hardened Global Helpers ----------
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedSuperAdmin() {
+      return isVerifiedUser()
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'mohamadmukri1974@gmail.com';
+    }
+
+    function hasRoleDoc() {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/user_roles/$(request.auth.uid));
+    }
+
+    function getUserRole() {
+      return get(/databases/$(database)/documents/user_roles/$(request.auth.uid)).data.role;
+    }
+
+    function isSuperAdmin() {
+      return isBootstrappedSuperAdmin() || (hasRoleDoc() && getUserRole() == 'super_admin');
+    }
+
+    function isAdminWebsite() {
+      return isSuperAdmin() || (hasRoleDoc() && getUserRole() == 'admin_website');
+    }
+
+    function isContentEditor() {
+      return isAdminWebsite() || (hasRoleDoc() && getUserRole() == 'editor');
+    }
+
+    function isContributor() {
+      return hasRoleDoc() && getUserRole() == 'kontributor';
+    }
+
+    function isPrincipal() {
+      return hasRoleDoc() && getUserRole() == 'kepala_madrasah';
+    }
+
+    function isMessageManager() {
+      return isAdminWebsite() || (hasRoleDoc() && getUserRole() == 'operator');
+    }
+
+    function canViewDrafts() {
+      return isContentEditor() || isContributor() || isPrincipal();
+    }
+
+    function canViewLogs() {
+      return isAdminWebsite() || isPrincipal();
+    }
+
+    function hasAnyAdminRole() {
+      return isSuperAdmin() || (
+        hasRoleDoc() && getUserRole() in [
+          'super_admin', 'admin_website', 'editor', 'kontributor', 'kepala_madrasah', 'operator'
+        ]
+      );
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidEmail(val) {
+      return val is string
+        && val.size() >= 3
+        && val.size() <= 150
+        && val.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    function isSafeOptionalUrl(val) {
+      return val is string
+        && val.size() <= 500
+        && (
+          val == ''
+          || val.matches('^(/$|/[^/].*|#.*|https?://[^\\s]+|mailto:[^\\s]+|tel:[+0-9()\\s-]+)$')
+        );
+    }
+
+    function isSafeRequiredUrl(val) {
+      return val is string
+        && val.size() >= 1
+        && val.size() <= 500
+        && val.matches('^(/$|/[^/].*|#.*|https?://[^\\s]+|mailto:[^\\s]+|tel:[+0-9()\\s-]+)$');
+    }
+
+    function isSafeOptionalImageRef(val) {
+      return val is string
+        && val.size() <= 500
+        && (
+          val == ''
+          || val.matches('^(/$|/[^/].*|https?://[^\\s]+|media://[a-zA-Z0-9_-]{3,80})$')
+        );
+    }
+
+    function isSafeRequiredImageRef(val) {
+      return val is string
+        && val.size() >= 1
+        && val.size() <= 500
+        && val.matches('^(/$|/[^/].*|https?://[^\\s]+|media://[a-zA-Z0-9_-]{3,80})$');
+    }
+
+    function isValidWorkflowStatus(val) {
+      return val in ['draft', 'review', 'approved', 'published'];
+    }
+
+    // ---------- Validation Blueprints ----------
+
+    // Concatenation checks enforce string types while keeping total AST expressions well under 1,000.
+    function isValidProfileMetaStrings(data) {
+      return (
+        data.get('npsn', '')
+        + data.get('nsm', '')
+        + data.get('accreditation', '')
+        + data.get('founded_year', '')
+        + data.get('student_count', '')
+        + data.get('teacher_count', '')
+      ).size() <= 140;
+    }
+
+    function isValidPortalBrandStrings(data) {
+      return (
+        data.get('tagline', '')
+        + data.get('institution_label', '')
+        + data.get('footer_institution_label', '')
+        + data.get('admin_button_label', '')
+        + data.get('announcement_text', '')
+        + data.get('stat_1_label', '')
+        + data.get('stat_2_label', '')
+        + data.get('stat_3_label', '')
+        + data.get('stat_4_label', '')
+      ).size() <= 920;
+    }
+
+    function isValidPortalHeadingStrings(data) {
+      return (
+        data.get('hero_primary_cta', '')
+        + data.get('hero_secondary_cta', '')
+        + data.get('services_eyebrow', '')
+        + data.get('services_title', '')
+        + data.get('profile_eyebrow', '')
+        + data.get('profile_heading', '')
+        + data.get('news_eyebrow', '')
+        + data.get('news_title', '')
+        + data.get('agenda_eyebrow', '')
+        + data.get('agenda_title', '')
+        + data.get('gallery_eyebrow', '')
+        + data.get('gallery_title', '')
+        + data.get('contact_eyebrow', '')
+        + data.get('contact_title', '')
+        + data.get('contact_form_title', '')
+        + data.get('footer_nav_title', '')
+        + data.get('footer_links_title', '')
+        + data.get('footer_contact_title', '')
+        + data.get('footer_social_title', '')
+        + data.get('footer_copyright', '')
+      ).size() <= 1960;
+    }
+
+    function isValidPortalSubtitleStrings(data) {
+      return (
+        data.get('services_subtitle', '')
+        + data.get('agenda_subtitle', '')
+        + data.get('contact_subtitle', '')
+        + data.get('contact_form_subtitle', '')
+        + data.get('footer_description', '')
+      ).size() <= 1460;
+    }
+
+    function isValidProfileContactStrings(data) {
+      return (
+        data.get('address', '')
+        + data.get('phone', '')
+        + data.get('email', '')
+        + data.get('service_hours', '')
+        + data.get('principal_title', '')
+        + data.get('hero_subtitle', '')
+      ).size() <= 1260;
+    }
+
+    function isValidProfileLongStrings(data) {
+      return (
+        data.get('principal_greeting', '')
+        + data.get('history', '')
+        + data.get('vision', '')
+      ).size() <= 11500;
+    }
+
+    function isValidProfileSocialUrls(data) {
+      return isSafeOptionalUrl(data.get('social_instagram', ''))
+        && isSafeOptionalUrl(data.get('social_youtube', ''))
+        && isSafeOptionalUrl(data.get('social_facebook', ''))
+        && isSafeOptionalUrl(data.get('social_tiktok', ''))
+        && isSafeOptionalUrl(data.get('social_whatsapp', ''));
+    }
+
+    function isValidSchoolProfile(data) {
+      return data.keys().hasAll([
+          'id', 'school_name', 'short_name', 'hero_title', 'principal_name', 'missions', 'updated_at'
+        ])
+        && data.keys().hasOnly([
+          'id', 'school_name', 'short_name', 'tagline', 'logo_url',
+          'institution_label', 'footer_institution_label', 'admin_button_label',
+          'announcement_text', 'announcement_url',
+          'npsn', 'nsm', 'accreditation', 'founded_year', 'student_count', 'teacher_count',
+          'stat_1_label', 'stat_2_label', 'stat_3_label', 'stat_4_label',
+          'hero_title', 'hero_subtitle', 'hero_image_url', 'hero_primary_cta', 'hero_secondary_cta',
+          'services_eyebrow', 'services_title', 'services_subtitle',
+          'profile_eyebrow', 'profile_heading',
+          'news_eyebrow', 'news_title',
+          'agenda_eyebrow', 'agenda_title', 'agenda_subtitle',
+          'gallery_eyebrow', 'gallery_title',
+          'contact_eyebrow', 'contact_title', 'contact_subtitle',
+          'contact_form_title', 'contact_form_subtitle',
+          'footer_nav_title', 'footer_links_title', 'footer_contact_title',
+          'footer_social_title', 'footer_description', 'footer_copyright',
+          'social_instagram', 'social_youtube', 'social_facebook', 'social_tiktok', 'social_whatsapp',
+          'principal_name', 'principal_title', 'principal_photo_url', 'principal_greeting',
+          'history', 'vision', 'missions',
+          'address', 'phone', 'email', 'service_hours', 'maps_url',
+          'updated_at'
+        ])
+        && data.id == 'main'
+        && data.school_name is string && data.school_name.size() >= 1 && data.school_name.size() <= 120
+        && data.short_name is string && data.short_name.size() >= 1 && data.short_name.size() <= 40
+        && data.hero_title is string && data.hero_title.size() >= 1 && data.hero_title.size() <= 160
+        && data.principal_name is string && data.principal_name.size() >= 1 && data.principal_name.size() <= 120
+        && data.missions is list && data.missions.size() <= 20
+        && (data.missions.size() == 0 || (data.missions[0] is string && data.missions[0].size() <= 400))
+        && isSafeOptionalImageRef(data.get('logo_url', ''))
+        && isSafeOptionalUrl(data.get('announcement_url', ''))
+        && isSafeOptionalImageRef(data.get('hero_image_url', ''))
+        && isSafeOptionalImageRef(data.get('principal_photo_url', ''))
+        && isSafeOptionalUrl(data.get('maps_url', ''))
+        && isValidProfileSocialUrls(data)
+        && isValidProfileMetaStrings(data)
+        && isValidPortalBrandStrings(data)
+        && isValidPortalHeadingStrings(data)
+        && isValidPortalSubtitleStrings(data)
+        && isValidProfileContactStrings(data)
+        && isValidProfileLongStrings(data)
+        && data.updated_at is timestamp;
+    }
+
+    function isValidDynamicLink(data) {
+      return data.keys().hasAll([
+          'label', 'url', 'description', 'icon', 'location',
+          'sort_order', 'open_new_tab', 'is_active', 'created_at', 'updated_at'
+        ])
+        && data.keys().hasOnly([
+          'label', 'url', 'description', 'icon', 'location',
+          'sort_order', 'open_new_tab', 'is_active', 'created_at', 'updated_at'
+        ])
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 80
+        && isSafeRequiredUrl(data.url)
+        && data.description is string && data.description.size() <= 240
+        && data.icon in [
+          'globe', 'book-open', 'graduation-cap', 'file-text', 'laptop',
+          'library', 'award', 'shield-check', 'users', 'compass',
+          'clipboard-check', 'external-link', 'landmark', 'calendar', 'mail'
+        ]
+        && data.location in ['navbar', 'service_card', 'footer']
+        && data.sort_order is number && data.sort_order >= 0 && data.sort_order <= 10000
+        && data.open_new_tab is bool
+        && data.is_active is bool
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidNewsPost(data) {
+      return data.keys().hasAll([
+          'title', 'slug', 'category', 'excerpt', 'content',
+          'image_url', 'author', 'published_at', 'is_featured',
+          'is_published', 'created_at', 'updated_at'
+        ])
+        && data.keys().hasOnly([
+          'title', 'slug', 'category', 'excerpt', 'content',
+          'image_url', 'author', 'published_at', 'is_featured',
+          'is_published', 'workflow_status', 'seo_title',
+          'meta_description', 'scheduled_at', 'author_uid',
+          'created_at', 'updated_at'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 200 && data.slug.matches('^[a-z0-9\\-]+$')
+        && data.category in ['Prestasi', 'Pengumuman', 'Akademik', 'Kegiatan']
+        && data.excerpt is string && data.excerpt.size() <= 500
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 25000
+        && isSafeOptionalImageRef(data.image_url)
+        && data.author is string && data.author.size() >= 1 && data.author.size() <= 120
+        && data.published_at is string && data.published_at.size() >= 1 && data.published_at.size() <= 40
+        && data.is_featured is bool
+        && data.is_published is bool
+        && isValidWorkflowStatus(data.get('workflow_status', 'published'))
+        && (data.get('seo_title', '') + data.get('meta_description', '') + data.get('scheduled_at', '') + data.get('author_uid', '')).size() <= 650
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll([
+          'title', 'summary', 'content', 'priority', 'published_at',
+          'valid_until', 'attachment_url', 'is_published', 'created_at', 'updated_at'
+        ])
+        && data.keys().hasOnly([
+          'title', 'summary', 'content', 'priority', 'published_at',
+          'valid_until', 'attachment_url', 'is_published',
+          'workflow_status', 'author_uid', 'created_at', 'updated_at'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.summary is string && data.summary.size() <= 500
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 15000
+        && data.priority in ['normal', 'penting', 'mendesak']
+        && data.published_at is string && data.published_at.size() >= 1 && data.published_at.size() <= 40
+        && data.valid_until is string && data.valid_until.size() <= 40
+        && isSafeOptionalUrl(data.attachment_url)
+        && data.is_published is bool
+        && isValidWorkflowStatus(data.get('workflow_status', 'published'))
+        && data.get('author_uid', '').size() <= 128
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidAgendaEvent(data) {
+      return data.keys().hasAll([
+          'title', 'event_date', 'time_range', 'location',
+          'category', 'description', 'is_published', 'created_at', 'updated_at'
+        ])
+        && data.keys().hasOnly([
+          'title', 'event_date', 'time_range', 'location',
+          'category', 'description', 'is_published',
+          'event_status', 'image_url', 'created_at', 'updated_at'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.event_date is string && data.event_date.size() >= 1 && data.event_date.size() <= 40
+        && data.time_range is string && data.time_range.size() <= 80
+        && data.location is string && data.location.size() <= 180
+        && data.category in ['Akademik', 'Keagamaan', 'Kesiswaan', 'Rapat & Dinas']
+        && data.description is string && data.description.size() <= 2000
+        && data.is_published is bool
+        && data.get('event_status', 'upcoming') in ['upcoming', 'ongoing', 'done']
+        && isSafeOptionalImageRef(data.get('image_url', ''))
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidGalleryItem(data) {
+      return data.keys().hasAll([
+          'title', 'category', 'image_url', 'caption', 'taken_date',
+          'is_published', 'created_at', 'updated_at'
+        ])
+        && data.keys().hasOnly([
+          'title', 'category', 'image_url', 'caption', 'taken_date',
+          'is_published', 'media_type', 'video_url', 'album', 'sort_order',
+          'created_at', 'updated_at'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.category in ['Fasilitas', 'Kegiatan', 'Keagamaan', 'Prestasi']
+        && isSafeRequiredImageRef(data.image_url)
+        && data.caption is string && data.caption.size() <= 600
+        && data.taken_date is string && data.taken_date.size() >= 1 && data.taken_date.size() <= 40
+        && data.is_published is bool
+        && data.get('media_type', 'image') in ['image', 'video']
+        && isSafeOptionalUrl(data.get('video_url', ''))
+        && data.get('album', '').size() <= 80
+        && data.get('sort_order', 0) is number
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidWebsitePage(data) {
+      return data.keys().hasAll([
+          'title', 'slug', 'summary', 'content', 'image_url',
+          'seo_title', 'meta_description', 'sort_order',
+          'is_published', 'created_at', 'updated_at'
+        ])
+        && data.keys().hasOnly([
+          'title', 'slug', 'summary', 'content', 'image_url',
+          'seo_title', 'meta_description', 'sort_order',
+          'is_published', 'workflow_status', 'author_uid',
+          'created_at', 'updated_at'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 160 && data.slug.matches('^[a-z0-9\\-]+$')
+        && data.summary is string && data.summary.size() <= 400
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 25000
+        && isSafeOptionalImageRef(data.image_url)
+        && (data.seo_title + data.meta_description + data.get('author_uid', '')).size() <= 610
+        && data.sort_order is number && data.sort_order >= 0 && data.sort_order <= 10000
+        && data.is_published is bool
+        && isValidWorkflowStatus(data.get('workflow_status', 'published'))
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidDocumentItem(data) {
+      return data.keys().hasAll([
+          'title', 'category', 'description', 'file_url',
+          'file_size_label', 'published_at', 'is_published', 'created_at', 'updated_at'
+        ])
+        && data.keys().hasOnly([
+          'title', 'category', 'description', 'file_url',
+          'file_size_label', 'published_at', 'is_published', 'created_at', 'updated_at'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.category in ['Surat Edaran', 'Kalender Akademik', 'Formulir', 'Panduan', 'Kurikulum', 'Lainnya']
+        && data.description is string && data.description.size() <= 500
+        && isSafeRequiredUrl(data.file_url)
+        && data.file_size_label is string && data.file_size_label.size() <= 40
+        && data.published_at is string && data.published_at.size() >= 1 && data.published_at.size() <= 40
+        && data.is_published is bool
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidSpmbInfo(data) {
+      return data.keys().hasAll([
+          'id', 'is_active', 'title', 'requirements', 'schedule_items', 'flow_steps', 'updated_at'
+        ])
+        && data.keys().hasOnly([
+          'id', 'is_active', 'academic_year', 'title', 'subtitle', 'banner_url',
+          'banner_transparent_bg', 'banner_fit', 'banner_width_pct',
+          'banner_max_height', 'banner_layout', 'section_bg_opacity',
+          'overview', 'requirements', 'schedule_items', 'flow_steps',
+          'announcement_note', 'registration_url', 'contact_info', 'updated_at'
+        ])
+        && data.id == 'main'
+        && data.is_active is bool
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && isSafeOptionalImageRef(data.get('banner_url', ''))
+        && data.get('banner_transparent_bg', false) is bool
+        && data.get('banner_fit', 'auto') in ['auto', 'contain', 'cover']
+        && data.get('banner_width_pct', 100) is number
+        && data.get('banner_width_pct', 100) >= 40 && data.get('banner_width_pct', 100) <= 100
+        && data.get('banner_max_height', 0) is number
+        && data.get('banner_max_height', 0) >= 0 && data.get('banner_max_height', 0) <= 900
+        && data.get('banner_layout', 'balanced') in ['compact', 'balanced', 'wide']
+        && data.get('section_bg_opacity', 100) is number
+        && data.get('section_bg_opacity', 100) >= 0 && data.get('section_bg_opacity', 100) <= 100
+        && isSafeOptionalUrl(data.get('registration_url', ''))
+        && data.requirements is list && data.requirements.size() <= 30
+        && data.schedule_items is list && data.schedule_items.size() <= 20
+        && data.flow_steps is list && data.flow_steps.size() <= 15
+        && (
+          data.get('academic_year', '')
+          + data.get('subtitle', '')
+          + data.get('overview', '')
+          + data.get('announcement_note', '')
+          + data.get('contact_info', '')
+        ).size() <= 6300
+        && data.updated_at is timestamp;
+    }
+
+    function isValidContactMessage(data) {
+      return data.keys().hasAll([
+          'sender_name', 'sender_email', 'sender_phone', 'subject',
+          'message', 'is_read', 'created_at', 'updated_at'
+        ])
+        && data.keys().hasOnly([
+          'sender_name', 'sender_email', 'sender_phone', 'subject',
+          'message', 'is_read', 'created_at', 'updated_at'
+        ])
+        && data.sender_name is string && data.sender_name.size() >= 1 && data.sender_name.size() <= 120
+        && isValidEmail(data.sender_email)
+        && data.sender_phone is string && data.sender_phone.size() <= 40
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 160
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 4000
+        && data.is_read is bool
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidUserRole(data) {
+      return data.keys().hasAll(['email', 'display_name', 'role', 'created_at', 'updated_at'])
+        && data.keys().hasOnly(['email', 'display_name', 'role', 'created_at', 'updated_at'])
+        && isValidEmail(data.email)
+        && data.display_name is string && data.display_name.size() <= 120
+        && data.role in ['super_admin', 'admin_website', 'editor', 'kontributor', 'kepala_madrasah', 'operator']
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll([
+          'actor_uid', 'actor_email', 'actor_role', 'action',
+          'entity', 'entity_id', 'summary', 'created_at'
+        ])
+        && data.keys().hasOnly([
+          'actor_uid', 'actor_email', 'actor_role', 'action',
+          'entity', 'entity_id', 'summary', 'created_at'
+        ])
+        && isValidId(data.actor_uid)
+        && isValidEmail(data.actor_email)
+        && data.actor_role in ['super_admin', 'admin_website', 'editor', 'kontributor', 'kepala_madrasah', 'operator']
+        && data.action in ['LOGIN', 'LOGOUT', 'CREATE', 'UPDATE', 'DELETE', 'APPROVE', 'PUBLISH', 'BACKUP', 'RESTORE', 'CONFIG']
+        && data.entity is string && data.entity.size() >= 1 && data.entity.size() <= 80
+        && data.entity_id is string && data.entity_id.size() <= 128
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 400
+        && data.created_at is timestamp;
+    }
+
+    function isValidMediaAsset(data) {
+      return data.keys().hasAll([
+          'data_url', 'mime_type', 'folder', 'file_name',
+          'size_bytes', 'uploaded_by', 'created_at'
+        ])
+        && data.keys().hasOnly([
+          'data_url', 'mime_type', 'folder', 'file_name',
+          'size_bytes', 'uploaded_by', 'created_at'
+        ])
+        && data.data_url is string
+        && data.data_url.size() >= 32
+        && data.data_url.size() <= 750000
+        && (
+          data.data_url[0:23] == 'data:image/jpeg;base64,'
+          || data.data_url[0:22] == 'data:image/png;base64,'
+          || data.data_url[0:23] == 'data:image/webp;base64,'
+          || data.data_url[0:22] == 'data:image/gif;base64,'
+        )
+        && data.mime_type in ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+        && data.folder in ['gallery', 'news', 'profile']
+        && data.file_name is string && data.file_name.size() >= 1 && data.file_name.size() <= 120
+        && data.size_bytes is number && data.size_bytes >= 1 && data.size_bytes <= 600000
+        && isValidId(data.uploaded_by)
+        && data.created_at is timestamp;
+    }
+
+    // ---------- Collection Rules ----------
+
+    match /school_profile/{profileId} {
+      allow get: if isValidId(profileId) && profileId == 'main';
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(profileId)
+        && profileId == 'main'
+        && isAdminWebsite()
+        && incoming().updated_at == request.time
+        && isValidSchoolProfile(incoming());
+      allow update: if isVerifiedUser()
+        && isValidId(profileId)
+        && profileId == 'main'
+        && isAdminWebsite()
+        && incoming().updated_at == request.time
+        && (!('id' in existing()) || incoming().id == existing().id)
+        && isValidSchoolProfile(incoming());
+      allow delete: if false;
+    }
+
+    match /spmb_info/{spmbId} {
+      allow get: if isValidId(spmbId) && spmbId == 'main';
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(spmbId)
+        && spmbId == 'main'
+        && isAdminWebsite()
+        && incoming().updated_at == request.time
+        && isValidSpmbInfo(incoming());
+      allow update: if isVerifiedUser()
+        && isValidId(spmbId)
+        && spmbId == 'main'
+        && isAdminWebsite()
+        && incoming().updated_at == request.time
+        && incoming().id == existing().id
+        && isValidSpmbInfo(incoming());
+      allow delete: if false;
+    }
+
+    match /dynamic_links/{linkId} {
+      allow get: if isValidId(linkId) && (existing().is_active == true || canViewDrafts());
+      allow list: if existing().is_active == true || canViewDrafts();
+      allow create: if isVerifiedUser()
+        && isValidId(linkId)
+        && isValidDynamicLink(incoming())
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time
+        && isAdminWebsite();
+      allow update: if isVerifiedUser()
+        && isValidId(linkId)
+        && isValidDynamicLink(incoming())
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        && isAdminWebsite()
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['sort_order', 'updated_at'])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'label', 'url', 'description', 'icon', 'location',
+            'sort_order', 'open_new_tab', 'is_active', 'updated_at'
+          ])
+        );
+      allow delete: if isVerifiedUser() && isValidId(linkId) && isAdminWebsite();
+    }
+
+    match /news_posts/{postId} {
+      allow get: if isValidId(postId) && (existing().is_published == true || canViewDrafts());
+      allow list: if existing().is_published == true || canViewDrafts();
+      allow create: if isVerifiedUser()
+        && isValidId(postId)
+        && isValidNewsPost(incoming())
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time
+        && (
+          isContentEditor()
+          || (
+            isContributor()
+            && incoming().is_published == false
+            && incoming().get('workflow_status', 'draft') in ['draft', 'review']
+            && incoming().get('author_uid', '') == request.auth.uid
+          )
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(postId)
+        && isValidNewsPost(incoming())
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        && (
+          isContentEditor()
+          || (
+            isContributor()
+            && existing().get('author_uid', '') == request.auth.uid
+            && existing().is_published == false
+            && incoming().is_published == false
+            && incoming().get('workflow_status', 'draft') in ['draft', 'review']
+            && incoming().get('author_uid', '') == request.auth.uid
+          )
+          || (
+            isPrincipal()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['workflow_status', 'updated_at'])
+            && incoming().get('workflow_status', 'review') in ['draft', 'review', 'approved']
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(postId) && (
+        isContentEditor()
+        || (isContributor() && existing().get('author_uid', '') == request.auth.uid && existing().is_published == false)
+      );
+    }
+
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId) && (existing().is_published == true || canViewDrafts());
+      allow list: if existing().is_published == true || canViewDrafts();
+      allow create: if isVerifiedUser()
+        && isValidId(announcementId)
+        && isValidAnnouncement(incoming())
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time
+        && (
+          isContentEditor()
+          || (
+            isContributor()
+            && incoming().is_published == false
+            && incoming().get('workflow_status', 'draft') in ['draft', 'review']
+            && incoming().get('author_uid', '') == request.auth.uid
+          )
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(announcementId)
+        && isValidAnnouncement(incoming())
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        && (
+          isContentEditor()
+          || (
+            isContributor()
+            && existing().get('author_uid', '') == request.auth.uid
+            && existing().is_published == false
+            && incoming().is_published == false
+            && incoming().get('workflow_status', 'draft') in ['draft', 'review']
+          )
+          || (
+            isPrincipal()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['workflow_status', 'updated_at'])
+            && incoming().get('workflow_status', 'review') in ['draft', 'review', 'approved']
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(announcementId) && isContentEditor();
+    }
+
+    match /agenda_events/{eventId} {
+      allow get: if isValidId(eventId) && (existing().is_published == true || canViewDrafts());
+      allow list: if existing().is_published == true || canViewDrafts();
+      allow create: if isVerifiedUser()
+        && isValidId(eventId)
+        && isValidAgendaEvent(incoming())
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time
+        && isContentEditor();
+      allow update: if isVerifiedUser()
+        && isValidId(eventId)
+        && isValidAgendaEvent(incoming())
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        && isContentEditor();
+      allow delete: if isVerifiedUser() && isValidId(eventId) && isContentEditor();
+    }
+
+    match /gallery_items/{itemId} {
+      allow get: if isValidId(itemId) && (existing().is_published == true || canViewDrafts());
+      allow list: if existing().is_published == true || canViewDrafts();
+      allow create: if isVerifiedUser()
+        && isValidId(itemId)
+        && isValidGalleryItem(incoming())
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time
+        && isContentEditor();
+      allow update: if isVerifiedUser()
+        && isValidId(itemId)
+        && isValidGalleryItem(incoming())
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        && isContentEditor();
+      allow delete: if isVerifiedUser() && isValidId(itemId) && isContentEditor();
+    }
+
+    match /website_pages/{pageId} {
+      allow get: if isValidId(pageId) && (existing().is_published == true || canViewDrafts());
+      allow list: if existing().is_published == true || canViewDrafts();
+      allow create: if isVerifiedUser()
+        && isValidId(pageId)
+        && isValidWebsitePage(incoming())
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time
+        && (
+          isAdminWebsite()
+          || isContentEditor()
+          || (
+            isContributor()
+            && incoming().is_published == false
+            && incoming().get('workflow_status', 'draft') in ['draft', 'review']
+            && incoming().get('author_uid', '') == request.auth.uid
+          )
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(pageId)
+        && isValidWebsitePage(incoming())
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        && (
+          isContentEditor()
+          || (
+            isPrincipal()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['workflow_status', 'updated_at'])
+            && incoming().get('workflow_status', 'review') in ['draft', 'review', 'approved']
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(pageId) && isAdminWebsite();
+    }
+
+    match /documents/{docId} {
+      allow get: if isValidId(docId) && (existing().is_published == true || canViewDrafts());
+      allow list: if existing().is_published == true || canViewDrafts();
+      allow create: if isVerifiedUser()
+        && isValidId(docId)
+        && isValidDocumentItem(incoming())
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time
+        && isContentEditor();
+      allow update: if isVerifiedUser()
+        && isValidId(docId)
+        && isValidDocumentItem(incoming())
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        && isContentEditor();
+      allow delete: if isVerifiedUser() && isValidId(docId) && isContentEditor();
+    }
+
+    match /contact_messages/{messageId} {
+      allow get: if isVerifiedUser() && isValidId(messageId) && isMessageManager();
+      allow list: if isVerifiedUser() && isMessageManager();
+      allow create: if isValidId(messageId)
+        && isValidContactMessage(incoming())
+        && incoming().is_read == false
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(messageId)
+        && isValidContactMessage(incoming())
+        && incoming().created_at == existing().created_at
+        && incoming().sender_name == existing().sender_name
+        && incoming().sender_email == existing().sender_email
+        && incoming().sender_phone == existing().sender_phone
+        && incoming().subject == existing().subject
+        && incoming().message == existing().message
+        && incoming().updated_at == request.time
+        && isMessageManager()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['is_read', 'updated_at']);
+      allow delete: if isVerifiedUser() && isValidId(messageId) && isMessageManager();
+    }
+
+    match /user_roles/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (isOwner(userId) || isSuperAdmin());
+      allow list: if isVerifiedUser() && isSuperAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserRole(incoming())
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time
+        && isSuperAdmin();
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserRole(incoming())
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        && isSuperAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'display_name', 'role', 'updated_at']);
+      allow delete: if isVerifiedUser() && isValidId(userId) && isSuperAdmin();
+    }
+
+    match /activity_logs/{logId} {
+      allow get: if isVerifiedUser() && isValidId(logId) && canViewLogs();
+      allow list: if isVerifiedUser() && canViewLogs();
+      allow create: if isVerifiedUser()
+        && isValidId(logId)
+        && isValidActivityLog(incoming())
+        && incoming().actor_uid == request.auth.uid
+        && incoming().actor_email == request.auth.token.email
+        && incoming().created_at == request.time
+        && hasAnyAdminRole()
+        && (
+          (incoming().actor_role == 'super_admin' && isSuperAdmin())
+          || (hasRoleDoc() && incoming().actor_role == getUserRole())
+        );
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /media_assets/{assetId} {
+      allow get: if isValidId(assetId);
+      allow list: if isVerifiedUser() && canViewDrafts();
+      allow create: if isVerifiedUser()
+        && isValidId(assetId)
+        && isValidMediaAsset(incoming())
+        && incoming().uploaded_by == request.auth.uid
+        && incoming().created_at == request.time
+        && (isContentEditor() || isContributor());
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(assetId) && isContentEditor();
+    }
+  }
+}

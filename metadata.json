@@ -1,0 +1,6 @@
+{
+  "name": "MTsN 2 Kota Tangerang",
+  "description": "Portal web resmi dan sistem manajemen konten (CMS) MTsN 2 Kota Tangerang terintegrasi Firebase Cloud Firestore dan autentikasi Google Sign-In.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
