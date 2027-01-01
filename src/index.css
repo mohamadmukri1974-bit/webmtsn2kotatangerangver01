@@ -528,4 +528,17 @@
   line-height: 1.55;
 }
 
+.hero-leading-tight {
+  line-height: 1.0 !important;
+}
+
+.hero-leading-normal {
+  line-height: 1.1 !important;
+}
+
+.hero-leading-relaxed {
+  line-height: 1.24 !important;
+}
+
+
 

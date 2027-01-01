@@ -237,6 +237,17 @@ service cloud.firestore {
         && isValidScale(data.get('portal_text_scale', 100), 85, 120);
     }
 
+    function isValidProfileLayout(data) {
+      return data.get('hero_layout', 'split') in ['split', 'center', 'reversed']
+        && data.get('hero_text_align', 'left') in ['left', 'center', 'right']
+        && data.get('hero_line_height', 'normal') in ['tight', 'normal', 'relaxed']
+        && data.get('hero_letter_spacing', 'tight') in ['tight', 'normal', 'wide']
+        && data.get('hero_content_width', 'normal') in ['compact', 'normal', 'wide']
+        && data.get('portal_heading_align', 'left') in ['left', 'center']
+        && data.get('hero_show_stats', true) is bool
+        && data.get('hero_show_highlights', true) is bool;
+    }
+
     function isValidMissionList(items) {
       return items is list
         && items.size() <= 20
@@ -263,6 +274,8 @@ service cloud.firestore {
           'stat_1_label', 'stat_2_label', 'stat_3_label', 'stat_4_label',
           'hero_title', 'hero_subtitle', 'hero_image_url', 'hero_primary_cta', 'hero_secondary_cta',
           'hero_font_family', 'body_font_family', 'hero_title_scale', 'hero_subtitle_scale', 'portal_text_scale',
+          'hero_layout', 'hero_text_align', 'hero_line_height', 'hero_letter_spacing', 'hero_content_width',
+          'portal_heading_align', 'hero_show_stats', 'hero_show_highlights',
           'services_eyebrow', 'services_title', 'services_subtitle',
           'profile_eyebrow', 'profile_heading',
           'news_eyebrow', 'news_title',
@@ -291,6 +304,7 @@ service cloud.firestore {
         && isSafeOptionalUrl(data.get('maps_url', ''))
         && isValidProfileSocialUrls(data)
         && isValidProfileTypography(data)
+        && isValidProfileLayout(data)
         && isValidProfileMetaStrings(data)
         && isValidPortalBrandStrings(data)
         && isValidPortalHeadingStrings(data)

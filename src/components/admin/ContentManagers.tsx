@@ -1,9 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Check,
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
+  Award,
   BookOpen,
+  Calendar,
+  Check,
   CheckCircle2,
   Download,
+  Eye,
+  EyeOff,
   Globe,
   Image as ImageIcon,
   LayoutTemplate,
@@ -19,8 +26,10 @@ import {
   Save,
   Search,
   Send,
+  Sparkles,
   Trash2,
   Type,
+  Users,
   X,
 } from 'lucide-react';
 import type {
@@ -52,26 +61,54 @@ import {
 import { PROFILE_COPY_DEFAULTS } from '../../lib/seedData';
 import {
   DEFAULT_BODY_FONT,
+  DEFAULT_HERO_CONTENT_WIDTH,
   DEFAULT_HERO_FONT,
+  DEFAULT_HERO_LAYOUT,
+  DEFAULT_HERO_LETTER_SPACING,
+  DEFAULT_HERO_LINE_HEIGHT,
+  DEFAULT_HERO_SHOW_HIGHLIGHTS,
+  DEFAULT_HERO_SHOW_STATS,
   DEFAULT_HERO_SUBTITLE_SCALE,
+  DEFAULT_HERO_TEXT_ALIGN,
   DEFAULT_HERO_TITLE_SCALE,
+  DEFAULT_PORTAL_HEADING_ALIGN,
   DEFAULT_PORTAL_TEXT_SCALE,
+  HERO_ALIGN_OPTIONS,
+  HERO_CONTENT_WIDTH_OPTIONS,
+  HERO_LAYOUT_OPTIONS,
+  HERO_LETTER_SPACING_OPTIONS,
+  HERO_LINE_HEIGHT_OPTIONS,
   HERO_SUBTITLE_SCALES,
   HERO_TITLE_SCALES,
   PORTAL_FONT_OPTIONS,
+  PORTAL_HEADING_ALIGN_OPTIONS,
   PORTAL_TEXT_SCALES,
   clampHeroSubtitleScale,
   clampHeroTitleScale,
   clampPortalTextScale,
   getFontPreviewClass,
+  getHeroBodyLeadingClass,
+  getHeroCenterBlockWidthClass,
+  getHeroFlexJustifyClass,
   getHeroSubtitleScaleClass,
+  getHeroSubtitleWidthClass,
   getHeroTaglineScaleClass,
+  getHeroTextAlignClass,
+  getHeroTitleLeadingClass,
   getHeroTitleScaleClass,
+  getHeroTitleTrackingClass,
   getPortalBodyFontClass,
   getPortalFontLabel,
   getPortalHeadingFontClass,
   getPortalTextScaleClass,
+  sanitizeHeroBoolean,
+  sanitizeHeroContentWidth,
+  sanitizeHeroLayout,
+  sanitizeHeroLetterSpacing,
+  sanitizeHeroLineHeight,
+  sanitizeHeroTextAlign,
   sanitizePortalFont,
+  sanitizePortalHeadingAlign,
 } from '../../lib/typography';
 import { BrandEmblem } from '../common/BrandEmblem';
 import { SafeImage } from '../common/SafeImage';
@@ -1716,6 +1753,14 @@ export function ProfileManager({
       hero_title_scale: DEFAULT_HERO_TITLE_SCALE,
       hero_subtitle_scale: DEFAULT_HERO_SUBTITLE_SCALE,
       portal_text_scale: DEFAULT_PORTAL_TEXT_SCALE,
+      hero_layout: DEFAULT_HERO_LAYOUT,
+      hero_text_align: DEFAULT_HERO_TEXT_ALIGN,
+      hero_line_height: DEFAULT_HERO_LINE_HEIGHT,
+      hero_letter_spacing: DEFAULT_HERO_LETTER_SPACING,
+      hero_content_width: DEFAULT_HERO_CONTENT_WIDTH,
+      portal_heading_align: DEFAULT_PORTAL_HEADING_ALIGN,
+      hero_show_stats: DEFAULT_HERO_SHOW_STATS,
+      hero_show_highlights: DEFAULT_HERO_SHOW_HIGHLIGHTS,
     }));
   }
 
@@ -1727,6 +1772,14 @@ export function ProfileManager({
       hero_title_scale: DEFAULT_HERO_TITLE_SCALE,
       hero_subtitle_scale: DEFAULT_HERO_SUBTITLE_SCALE,
       portal_text_scale: DEFAULT_PORTAL_TEXT_SCALE,
+      hero_layout: DEFAULT_HERO_LAYOUT,
+      hero_text_align: DEFAULT_HERO_TEXT_ALIGN,
+      hero_line_height: DEFAULT_HERO_LINE_HEIGHT,
+      hero_letter_spacing: DEFAULT_HERO_LETTER_SPACING,
+      hero_content_width: DEFAULT_HERO_CONTENT_WIDTH,
+      portal_heading_align: DEFAULT_PORTAL_HEADING_ALIGN,
+      hero_show_stats: DEFAULT_HERO_SHOW_STATS,
+      hero_show_highlights: DEFAULT_HERO_SHOW_HIGHLIGHTS,
     }));
   }
 
@@ -2084,6 +2137,30 @@ export function ProfileManager({
                 </button>
               )}
             </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className={labelCls}>Label Kecil Atas Hero</label>
+                <input
+                  type="text"
+                  disabled={!canEdit}
+                  value={form.institution_label || ''}
+                  onChange={(e) => setForm({ ...form, institution_label: e.target.value })}
+                  placeholder={PROFILE_COPY_DEFAULTS.institution_label}
+                  className={fieldCls}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Tagline / Baris Kedua Hero</label>
+                <input
+                  type="text"
+                  disabled={!canEdit}
+                  value={form.tagline}
+                  onChange={(e) => setForm({ ...form, tagline: e.target.value })}
+                  placeholder="Portal Resmi Madrasah"
+                  className={fieldCls}
+                />
+              </div>
+            </div>
             <div>
               <label className={labelCls}>Judul Hero Beranda *</label>
               <input
@@ -2103,6 +2180,41 @@ export function ProfileManager({
                 onChange={(e) => setForm({ ...form, hero_subtitle: e.target.value })}
                 className={fieldCls}
               />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label className={labelCls}>Label Statistik Hero 1 ({form.accreditation || 'A'})</label>
+                <input
+                  type="text"
+                  disabled={!canEdit}
+                  value={form.stat_1_label || ''}
+                  onChange={(e) => setForm({ ...form, stat_1_label: e.target.value })}
+                  placeholder={PROFILE_COPY_DEFAULTS.stat_1_label}
+                  className={fieldCls}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Label Statistik Hero 2 ({form.student_count || '0'})</label>
+                <input
+                  type="text"
+                  disabled={!canEdit}
+                  value={form.stat_3_label || ''}
+                  onChange={(e) => setForm({ ...form, stat_3_label: e.target.value })}
+                  placeholder={PROFILE_COPY_DEFAULTS.stat_3_label}
+                  className={fieldCls}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Label Statistik Hero 3 ({form.teacher_count || '0'})</label>
+                <input
+                  type="text"
+                  disabled={!canEdit}
+                  value={form.stat_4_label || ''}
+                  onChange={(e) => setForm({ ...form, stat_4_label: e.target.value })}
+                  placeholder={PROFILE_COPY_DEFAULTS.stat_4_label}
+                  className={fieldCls}
+                />
+              </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
@@ -2138,16 +2250,76 @@ export function ProfileManager({
             />
           </div>
 
-          {/* TIPOGRAFI: JENIS FONT & UKURAN TULISAN */}
+          {/* TIPOGRAFI, TATA LETAK & SIMETRI TULISAN PORTAL */}
           {(() => {
             const heroFont = sanitizePortalFont(form.hero_font_family, DEFAULT_HERO_FONT);
             const bodyFont = sanitizePortalFont(form.body_font_family, DEFAULT_BODY_FONT);
             const titleScale = clampHeroTitleScale(form.hero_title_scale);
             const subScale = clampHeroSubtitleScale(form.hero_subtitle_scale);
             const portalScale = clampPortalTextScale(form.portal_text_scale);
+            const heroLayout = sanitizeHeroLayout(form.hero_layout);
+            const heroAlign = sanitizeHeroTextAlign(form.hero_text_align);
+            const heroLineHeight = sanitizeHeroLineHeight(form.hero_line_height);
+            const heroLetterSpacing = sanitizeHeroLetterSpacing(form.hero_letter_spacing);
+            const heroContentWidth = sanitizeHeroContentWidth(form.hero_content_width);
+            const portalHeadingAlign = sanitizePortalHeadingAlign(form.portal_heading_align);
+            const heroShowStats = sanitizeHeroBoolean(form.hero_show_stats, DEFAULT_HERO_SHOW_STATS);
+            const heroShowHighlights = sanitizeHeroBoolean(
+              form.hero_show_highlights,
+              DEFAULT_HERO_SHOW_HIGHLIGHTS,
+            );
             const titleIdx = Math.max(0, HERO_TITLE_SCALES.indexOf(titleScale as (typeof HERO_TITLE_SCALES)[number]));
             const subIdx = Math.max(0, HERO_SUBTITLE_SCALES.indexOf(subScale as (typeof HERO_SUBTITLE_SCALES)[number]));
             const portalIdx = Math.max(0, PORTAL_TEXT_SCALES.indexOf(portalScale as (typeof PORTAL_TEXT_SCALES)[number]));
+
+            const previewTextAlignCls = getHeroTextAlignClass(heroAlign);
+            const previewFlexJustifyCls = getHeroFlexJustifyClass(heroAlign);
+            const previewSubtitleWidthCls = getHeroSubtitleWidthClass(heroAlign, heroContentWidth);
+            const previewCenterBlockCls = getHeroCenterBlockWidthClass(heroContentWidth);
+            const previewTitleLeadingCls = getHeroTitleLeadingClass(heroLineHeight);
+            const previewTitleTrackingCls = getHeroTitleTrackingClass(heroLetterSpacing);
+            const previewBodyLeadingCls = getHeroBodyLeadingClass(heroLineHeight);
+
+            const applySymmetryPreset = (preset: 'balanced' | 'center' | 'minimal') => {
+              if (!canEdit) return;
+              if (preset === 'balanced') {
+                setForm({
+                  ...form,
+                  hero_layout: 'split',
+                  hero_text_align: 'left',
+                  hero_line_height: 'normal',
+                  hero_letter_spacing: 'tight',
+                  hero_content_width: 'normal',
+                  portal_heading_align: 'left',
+                  hero_show_stats: true,
+                  hero_show_highlights: true,
+                });
+              } else if (preset === 'center') {
+                setForm({
+                  ...form,
+                  hero_layout: 'center',
+                  hero_text_align: 'center',
+                  hero_line_height: 'normal',
+                  hero_letter_spacing: 'normal',
+                  hero_content_width: 'wide',
+                  portal_heading_align: 'center',
+                  hero_show_stats: true,
+                  hero_show_highlights: true,
+                });
+              } else {
+                setForm({
+                  ...form,
+                  hero_layout: 'center',
+                  hero_text_align: 'center',
+                  hero_line_height: 'relaxed',
+                  hero_letter_spacing: 'normal',
+                  hero_content_width: 'normal',
+                  portal_heading_align: 'center',
+                  hero_show_stats: true,
+                  hero_show_highlights: false,
+                });
+              }
+            };
 
             return (
               <div className="bg-white border border-[#E2E8F0] rounded-xl shadow-[0_1px_3px_rgba(16,43,82,0.04)] p-6 space-y-6">
@@ -2158,10 +2330,10 @@ export function ProfileManager({
                     </span>
                     <div>
                       <h3 className="font-editorial text-lg font-semibold text-[#0F172A]">
-                        Jenis Font & Ukuran Tulisan Portal
+                        Tata Letak Simetri, Jenis Font & Ukuran Tulisan Portal
                       </h3>
                       <p className="text-xs text-[#64748B]">
-                        Atur jenis huruf serta besar-kecil tulisan judul Hero, subjudul Hero, dan isi portal publik (Layer 1).
+                        Atur keseimbangan posisi, perataan teks, jarak baris/huruf, elemen Hero, jenis font, dan ukuran tulisan portal publik (Layer 1).
                       </p>
                     </div>
                   </div>
@@ -2172,14 +2344,65 @@ export function ProfileManager({
                       className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2563EB] hover:text-[#1D4ED8] cursor-pointer"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
-                      <span>Reset Font & Ukuran</span>
+                      <span>Reset Semua Tampilan</span>
                     </button>
                   )}
                 </div>
 
+                {/* Preset Cepat Simetris */}
+                <div className="rounded-xl border border-[#DBEAFE] bg-[#EFF6FF]/60 p-4 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="h-4 w-4 text-[#2563EB]" />
+                    <p className="text-xs font-semibold text-[#102B52]">
+                      Preset Cepat Simetris (1 Klik)
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <button
+                      type="button"
+                      disabled={!canEdit}
+                      onClick={() => applySymmetryPreset('balanced')}
+                      className={`text-left rounded-lg border px-3.5 py-2.5 transition-all cursor-pointer disabled:cursor-not-allowed ${
+                        heroLayout === 'split' && heroAlign === 'left' && heroShowHighlights && portalHeadingAlign === 'left'
+                          ? 'bg-white border-[#2563EB] ring-2 ring-[#2563EB]/20'
+                          : 'bg-white/90 border-[#CBD5E1] hover:border-[#2563EB]'
+                      }`}
+                    >
+                      <p className="text-xs font-bold text-[#102B52]">2 Kolom Seimbang</p>
+                      <p className="text-[11px] text-[#64748B] mt-0.5">Kiri teks · kanan 3 kartu info</p>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!canEdit}
+                      onClick={() => applySymmetryPreset('center')}
+                      className={`text-left rounded-lg border px-3.5 py-2.5 transition-all cursor-pointer disabled:cursor-not-allowed ${
+                        heroLayout === 'center' && heroAlign === 'center' && heroShowHighlights && portalHeadingAlign === 'center'
+                          ? 'bg-white border-[#2563EB] ring-2 ring-[#2563EB]/20'
+                          : 'bg-white/90 border-[#CBD5E1] hover:border-[#2563EB]'
+                      }`}
+                    >
+                      <p className="text-xs font-bold text-[#102B52]">Tengah Simetris</p>
+                      <p className="text-[11px] text-[#64748B] mt-0.5">Teks tengah · 3 kartu sejajar bawah</p>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!canEdit}
+                      onClick={() => applySymmetryPreset('minimal')}
+                      className={`text-left rounded-lg border px-3.5 py-2.5 transition-all cursor-pointer disabled:cursor-not-allowed ${
+                        heroLayout === 'center' && heroAlign === 'center' && !heroShowHighlights
+                          ? 'bg-white border-[#2563EB] ring-2 ring-[#2563EB]/20'
+                          : 'bg-white/90 border-[#CBD5E1] hover:border-[#2563EB]'
+                      }`}
+                    >
+                      <p className="text-xs font-bold text-[#102B52]">Minimalis Fokus Judul</p>
+                      <p className="text-[11px] text-[#64748B] mt-0.5">Bersih di tengah tanpa kartu sorotan</p>
+                    </button>
+                  </div>
+                </div>
+
                 {/* Live Preview */}
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-xs font-semibold text-[#334155] uppercase tracking-wider">
                       Pratinjau Langsung
                     </p>
@@ -2193,40 +2416,355 @@ export function ProfileManager({
                     className={`rounded-xl overflow-hidden border border-[#CBD5E1] ${getPortalHeadingFontClass(heroFont)} ${getPortalBodyFontClass(bodyFont)}`}
                   >
                     <div className="bg-gradient-to-br from-[#08172E] via-[#102B52] to-[#163B70] px-5 py-6 text-white">
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#E6C575] mb-2">
-                        {form.institution_label || PROFILE_COPY_DEFAULTS.institution_label}
-                      </p>
-                      <p
-                        className={`portal-preview-heading portal-preview-hero-title font-extrabold tracking-tight text-white ${getHeroTitleScaleClass(titleScale)}`}
+                      <div
+                        className={
+                          heroLayout === 'center' || !heroShowHighlights
+                            ? 'space-y-5'
+                            : 'grid grid-cols-1 lg:grid-cols-12 gap-5 items-center'
+                        }
                       >
-                        {form.hero_title || 'MTsN 2 Kota Tangerang'}
-                      </p>
-                      {form.tagline && (
-                        <p
-                          className={`portal-preview-heading portal-preview-hero-tagline mt-1.5 font-medium text-[#E6D19E] ${getHeroTaglineScaleClass(subScale)}`}
+                        <div
+                          className={
+                            heroLayout === 'center' || !heroShowHighlights
+                              ? `${previewCenterBlockCls} ${previewTextAlignCls}`
+                              : `lg:col-span-7 ${previewTextAlignCls} ${
+                                  heroLayout === 'reversed' ? 'lg:order-2' : 'lg:order-1'
+                                }`
+                          }
                         >
-                          {form.tagline}
-                        </p>
-                      )}
-                      <p
-                        className={`portal-preview-body portal-preview-hero-subtitle mt-2.5 text-[#E2E8F0] max-w-xl ${getHeroSubtitleScaleClass(subScale)}`}
-                      >
-                        {form.hero_subtitle || 'Contoh paragraf subjudul hero madrasah yang dapat disesuaikan ukurannya.'}
-                      </p>
+                          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#E6C575] mb-2">
+                            {form.institution_label || PROFILE_COPY_DEFAULTS.institution_label}
+                          </p>
+                          <p
+                            className={`portal-preview-heading portal-preview-hero-title font-extrabold text-white [text-wrap:balance] ${getHeroTitleScaleClass(titleScale)} ${previewTitleLeadingCls} ${previewTitleTrackingCls}`}
+                          >
+                            {form.hero_title || 'MTsN 2 Kota Tangerang'}
+                          </p>
+                          {form.tagline && (
+                            <p
+                              className={`portal-preview-heading portal-preview-hero-tagline mt-1.5 font-medium text-[#E6D19E] ${getHeroTaglineScaleClass(subScale)}`}
+                            >
+                              {form.tagline}
+                            </p>
+                          )}
+                          <p
+                            className={`portal-preview-body portal-preview-hero-subtitle mt-2.5 text-[#E2E8F0] ${previewBodyLeadingCls} ${previewSubtitleWidthCls} ${getHeroSubtitleScaleClass(subScale)}`}
+                          >
+                            {form.hero_subtitle || 'Contoh paragraf subjudul hero madrasah yang dapat disesuaikan ukurannya.'}
+                          </p>
+                          {heroShowStats && (
+                            <div className={`mt-4 flex flex-wrap gap-x-6 gap-y-2 ${previewFlexJustifyCls}`}>
+                              <div>
+                                <p className="portal-preview-heading text-sm font-bold text-[#E6C575] leading-none tabular-nums">
+                                  {form.accreditation || 'A'}
+                                </p>
+                                <p className="text-[10px] text-white/75 mt-1">
+                                  {form.stat_1_label || PROFILE_COPY_DEFAULTS.stat_1_label}
+                                </p>
+                              </div>
+                              <div>
+                                <p className="portal-preview-heading text-sm font-bold text-[#E6C575] leading-none tabular-nums">
+                                  {form.student_count || '0'}
+                                </p>
+                                <p className="text-[10px] text-white/75 mt-1">
+                                  {form.stat_3_label || PROFILE_COPY_DEFAULTS.stat_3_label}
+                                </p>
+                              </div>
+                              <div>
+                                <p className="portal-preview-heading text-sm font-bold text-[#E6C575] leading-none tabular-nums">
+                                  {form.teacher_count || '0'}
+                                </p>
+                                <p className="text-[10px] text-white/75 mt-1">
+                                  {form.stat_4_label || PROFILE_COPY_DEFAULTS.stat_4_label}
+                                </p>
+                              </div>
+                            </div>
+                          )}
+                          <div className={`mt-4 flex flex-wrap items-center gap-2.5 ${previewFlexJustifyCls}`}>
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0D284E] border border-white/25 px-3.5 py-1.5 text-[11px] font-semibold text-white">
+                              <Calendar className="h-3 w-3 text-[#E6C575]" />
+                              {form.hero_primary_cta || PROFILE_COPY_DEFAULTS.hero_primary_cta}
+                            </span>
+                            <span className="text-[11px] font-medium text-white/85">
+                              {form.hero_secondary_cta || PROFILE_COPY_DEFAULTS.hero_secondary_cta} →
+                            </span>
+                          </div>
+                        </div>
+
+                        {heroShowHighlights && (
+                          <div
+                            className={
+                              heroLayout === 'center'
+                                ? 'grid grid-cols-1 sm:grid-cols-3 gap-2.5'
+                                : `lg:col-span-5 rounded-2xl border border-white/20 bg-white/12 p-2.5 space-y-2 ${
+                                    heroLayout === 'reversed' ? 'lg:order-1' : 'lg:order-2'
+                                  }`
+                            }
+                          >
+                            <div className="rounded-xl border border-white/15 bg-white/14 px-3 py-2 flex items-center gap-2.5">
+                              <span className="h-7 w-7 rounded-full bg-[#E5C15E] text-[#102B52] flex items-center justify-center shrink-0">
+                                <Users className="h-3.5 w-3.5" />
+                              </span>
+                              <div className="min-w-0">
+                                <p className="text-[11px] font-bold text-white truncate">
+                                  {form.principal_name || 'Kepala Madrasah'}
+                                </p>
+                                <p className="text-[10px] text-[#E8D5A8] truncate">
+                                  {form.principal_title || 'Kepala MTsN 2'}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="rounded-xl border border-white/15 bg-white/14 px-3 py-2 flex items-center gap-2.5">
+                              <span className="h-7 w-7 rounded-lg bg-[#D6AE54] text-[#102B52] flex items-center justify-center shrink-0">
+                                <Award className="h-3.5 w-3.5" />
+                              </span>
+                              <div className="min-w-0">
+                                <p className="text-[11px] font-bold text-white truncate">
+                                  Akreditasi {form.accreditation || 'A'}
+                                </p>
+                                <p className="text-[10px] text-white/80 truncate">
+                                  Berdiri {form.founded_year || '-'}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="rounded-xl border border-white/15 bg-white/14 px-3 py-2 flex items-center gap-2.5">
+                              <span className="h-7 w-7 rounded-full bg-white/20 text-[#E6C575] flex items-center justify-center shrink-0">
+                                <Calendar className="h-3.5 w-3.5" />
+                              </span>
+                              <div className="min-w-0">
+                                <p className="text-[11px] font-bold text-white truncate">
+                                  {form.services_title || PROFILE_COPY_DEFAULTS.services_title}
+                                </p>
+                                <p className="text-[10px] text-white/80 truncate">
+                                  Sorotan informasi aktif
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                    <div className={`bg-[#F8FAFC] px-5 py-4 border-t border-[#E2E8F0] portal-preview-body ${getPortalTextScaleClass(portalScale)}`}>
+                    <div
+                      className={`bg-[#F8FAFC] px-5 py-4 border-t border-[#E2E8F0] portal-preview-body ${getPortalTextScaleClass(portalScale)} ${
+                        portalHeadingAlign === 'center' ? 'text-center' : 'text-left'
+                      }`}
+                    >
+                      <p className="text-[10px] font-bold text-[#2563EB] tracking-wide mb-1">
+                        {form.services_eyebrow || PROFILE_COPY_DEFAULTS.services_eyebrow}
+                      </p>
                       <p className="portal-preview-heading text-base font-semibold text-[#102B52]">
                         {form.services_title || PROFILE_COPY_DEFAULTS.services_title}
                       </p>
-                      <p className="text-sm text-[#475569] mt-1 leading-relaxed">
+                      <p
+                        className={`text-sm text-[#475569] mt-1 leading-relaxed max-w-xl ${
+                          portalHeadingAlign === 'center' ? 'mx-auto' : ''
+                        }`}
+                      >
                         {form.services_subtitle || PROFILE_COPY_DEFAULTS.services_subtitle}
                       </p>
                     </div>
                   </div>
                 </div>
 
+                {/* Layout, Symmetry & Alignment Controls */}
+                <div className="space-y-4 pt-2 border-t border-[#E2E8F0]">
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    {/* Hero Layout */}
+                    <div>
+                      <p className={labelCls}>Tata Letak Kolom Hero</p>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        {HERO_LAYOUT_OPTIONS.map((opt) => {
+                          const selected = heroLayout === opt.key;
+                          return (
+                            <button
+                              key={`layout-${opt.key}`}
+                              type="button"
+                              disabled={!canEdit}
+                              onClick={() => setForm({ ...form, hero_layout: opt.key })}
+                              className={`rounded-lg border px-3 py-2.5 text-left transition-all cursor-pointer disabled:cursor-not-allowed ${
+                                selected
+                                  ? 'border-[#2563EB] bg-[#EFF6FF] ring-2 ring-[#2563EB]/20'
+                                  : 'border-[#E2E8F0] bg-[#F8FAFC] hover:border-[#94A3B8]'
+                              }`}
+                            >
+                              <p className="text-xs font-semibold text-[#0F172A]">{opt.label}</p>
+                              <p className="text-[10px] text-[#64748B] mt-0.5 leading-snug">{opt.description}</p>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Hero Text Alignment */}
+                    <div>
+                      <p className={labelCls}>Perataan Teks Hero</p>
+                      <div className="grid grid-cols-3 gap-2">
+                        {HERO_ALIGN_OPTIONS.map((opt) => {
+                          const selected = heroAlign === opt.key;
+                          const Icon =
+                            opt.key === 'center'
+                              ? AlignCenter
+                              : opt.key === 'right'
+                              ? AlignRight
+                              : AlignLeft;
+                          return (
+                            <button
+                              key={`align-${opt.key}`}
+                              type="button"
+                              disabled={!canEdit}
+                              onClick={() => setForm({ ...form, hero_text_align: opt.key })}
+                              className={`rounded-lg border px-3 py-2.5 flex flex-col items-center justify-center gap-1 transition-all cursor-pointer disabled:cursor-not-allowed ${
+                                selected
+                                  ? 'border-[#2563EB] bg-[#EFF6FF] text-[#2563EB] ring-2 ring-[#2563EB]/20'
+                                  : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-[#94A3B8]'
+                              }`}
+                            >
+                              <Icon className="h-4 w-4" />
+                              <span className="text-xs font-semibold">{opt.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Line-height, Letter-spacing, Content Width */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                      <p className={labelCls}>Jarak Baris (Line-Height) Hero</p>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {HERO_LINE_HEIGHT_OPTIONS.map((opt) => (
+                          <button
+                            key={`lh-${opt.key}`}
+                            type="button"
+                            disabled={!canEdit}
+                            onClick={() => setForm({ ...form, hero_line_height: opt.key })}
+                            className={`rounded-lg border py-2 text-xs font-semibold transition-all cursor-pointer disabled:cursor-not-allowed ${
+                              heroLineHeight === opt.key
+                                ? 'border-[#2563EB] bg-[#EFF6FF] text-[#2563EB]'
+                                : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-[#94A3B8]'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <p className={labelCls}>Jarak Antar Huruf Judul Hero</p>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {HERO_LETTER_SPACING_OPTIONS.map((opt) => (
+                          <button
+                            key={`ls-${opt.key}`}
+                            type="button"
+                            disabled={!canEdit}
+                            onClick={() => setForm({ ...form, hero_letter_spacing: opt.key })}
+                            className={`rounded-lg border py-2 text-xs font-semibold transition-all cursor-pointer disabled:cursor-not-allowed ${
+                              heroLetterSpacing === opt.key
+                                ? 'border-[#2563EB] bg-[#EFF6FF] text-[#2563EB]'
+                                : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-[#94A3B8]'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <p className={labelCls}>Lebar Blok Teks Hero</p>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {HERO_CONTENT_WIDTH_OPTIONS.map((opt) => (
+                          <button
+                            key={`cw-${opt.key}`}
+                            type="button"
+                            disabled={!canEdit}
+                            onClick={() => setForm({ ...form, hero_content_width: opt.key })}
+                            className={`rounded-lg border py-2 text-xs font-semibold transition-all cursor-pointer disabled:cursor-not-allowed ${
+                              heroContentWidth === opt.key
+                                ? 'border-[#2563EB] bg-[#EFF6FF] text-[#2563EB]'
+                                : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-[#94A3B8]'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Section Heading Alignment & Element Visibility */}
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div>
+                      <p className={labelCls}>Perataan Judul Bagian Portal (Layanan, Berita, Galeri)</p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {PORTAL_HEADING_ALIGN_OPTIONS.map((opt) => {
+                          const selected = portalHeadingAlign === opt.key;
+                          return (
+                            <button
+                              key={`portal-align-${opt.key}`}
+                              type="button"
+                              disabled={!canEdit}
+                              onClick={() => setForm({ ...form, portal_heading_align: opt.key })}
+                              className={`rounded-lg border px-3 py-2.5 text-left transition-all cursor-pointer disabled:cursor-not-allowed ${
+                                selected
+                                  ? 'border-[#2563EB] bg-[#EFF6FF] ring-2 ring-[#2563EB]/20'
+                                  : 'border-[#E2E8F0] bg-[#F8FAFC] hover:border-[#94A3B8]'
+                              }`}
+                            >
+                              <p className="text-xs font-semibold text-[#0F172A]">{opt.label}</p>
+                              <p className="text-[10px] text-[#64748B] mt-0.5">{opt.description}</p>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div>
+                      <p className={labelCls}>Tampilkan / Sembunyikan Elemen Hero</p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          disabled={!canEdit}
+                          onClick={() => setForm({ ...form, hero_show_stats: !heroShowStats })}
+                          className={`rounded-lg border px-3 py-2.5 flex items-center justify-between gap-2 transition-all cursor-pointer disabled:cursor-not-allowed ${
+                            heroShowStats
+                              ? 'border-[#2563EB] bg-[#EFF6FF] text-[#102B52]'
+                              : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B]'
+                          }`}
+                        >
+                          <span className="text-xs font-semibold">Baris Statistik Emas</span>
+                          {heroShowStats ? (
+                            <Eye className="h-4 w-4 text-[#2563EB] shrink-0" />
+                          ) : (
+                            <EyeOff className="h-4 w-4 shrink-0" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!canEdit}
+                          onClick={() => setForm({ ...form, hero_show_highlights: !heroShowHighlights })}
+                          className={`rounded-lg border px-3 py-2.5 flex items-center justify-between gap-2 transition-all cursor-pointer disabled:cursor-not-allowed ${
+                            heroShowHighlights
+                              ? 'border-[#2563EB] bg-[#EFF6FF] text-[#102B52]'
+                              : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B]'
+                          }`}
+                        >
+                          <span className="text-xs font-semibold">Panel 3 Kartu Sorotan</span>
+                          {heroShowHighlights ? (
+                            <Eye className="h-4 w-4 text-[#2563EB] shrink-0" />
+                          ) : (
+                            <EyeOff className="h-4 w-4 shrink-0" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
                 {/* Size Controls */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-[#E2E8F0]">
                   {/* Hero Title Scale */}
                   <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 space-y-3">
                     <div className="flex items-center justify-between gap-2">

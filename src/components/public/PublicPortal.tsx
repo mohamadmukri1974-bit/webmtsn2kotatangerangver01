@@ -53,12 +53,22 @@ import {
 } from '../../lib/utils';
 import { PROFILE_COPY_DEFAULTS } from '../../lib/seedData';
 import {
+  getHeroBodyLeadingClass,
+  getHeroCenterBlockWidthClass,
+  getHeroFlexJustifyClass,
   getHeroSubtitleScaleClass,
+  getHeroSubtitleWidthClass,
   getHeroTaglineScaleClass,
+  getHeroTextAlignClass,
+  getHeroTitleLeadingClass,
   getHeroTitleScaleClass,
+  getHeroTitleTrackingClass,
   getPortalBodyFontClass,
   getPortalHeadingFontClass,
   getPortalTextScaleClass,
+  sanitizeHeroBoolean,
+  sanitizeHeroLayout,
+  sanitizePortalHeadingAlign,
 } from '../../lib/typography';
 import { BrandEmblem } from '../common/BrandEmblem';
 import { SafeImage } from '../common/SafeImage';
@@ -617,6 +627,19 @@ export function PublicPortal({
     getPortalTextScaleClass(profile.portal_text_scale),
   ].join(' ');
 
+  const heroLayout = sanitizeHeroLayout(profile.hero_layout);
+  const heroShowStats = sanitizeHeroBoolean(profile.hero_show_stats, true);
+  const heroShowHighlights = sanitizeHeroBoolean(profile.hero_show_highlights, true);
+  const heroIsCentered = heroLayout === 'center' || !heroShowHighlights;
+  const heroTextAlignCls = getHeroTextAlignClass(profile.hero_text_align);
+  const heroFlexJustifyCls = getHeroFlexJustifyClass(profile.hero_text_align);
+  const heroSubtitleWidthCls = getHeroSubtitleWidthClass(profile.hero_text_align, profile.hero_content_width);
+  const heroCenterBlockCls = getHeroCenterBlockWidthClass(profile.hero_content_width);
+  const heroTitleLeadingCls = getHeroTitleLeadingClass(profile.hero_line_height);
+  const heroTitleTrackingCls = getHeroTitleTrackingClass(profile.hero_letter_spacing);
+  const heroBodyLeadingCls = getHeroBodyLeadingClass(profile.hero_line_height);
+  const portalHeadingCenter = sanitizePortalHeadingAlign(profile.portal_heading_align) === 'center';
+
   return (
     <div className={`min-h-[100dvh] flex flex-col bg-[#F1F5F9] text-[#0F172A] overflow-x-clip ${portalTypographyClasses}`}>
       {/* OPTIONAL ANNOUNCEMENT RIBBON */}
@@ -922,7 +945,11 @@ export function PublicPortal({
 
           {/* Atmospheric Navy Contrast Scrims */}
           <div
-            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#08172E]/90 via-[#0E274B]/65 to-[#0B1E3B]/35"
+            className={`pointer-events-none absolute inset-0 ${
+              heroIsCentered
+                ? 'bg-gradient-to-b from-[#08172E]/82 via-[#0E274B]/72 to-[#08172E]/86'
+                : 'bg-gradient-to-r from-[#08172E]/90 via-[#0E274B]/65 to-[#0B1E3B]/35'
+            }`}
             aria-hidden="true"
           />
           <div
@@ -937,15 +964,29 @@ export function PublicPortal({
           {/* Foreground Content Grid */}
           <div className="relative z-10 flex-1 flex items-center">
             <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-8 pt-12 pb-8 sm:pt-14 lg:pt-16 lg:pb-10">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-                {/* Left Column: Eyebrow, Two-Tone Headline, Subtitle, Inline Gold Stats & Navy CTA */}
-                <div className="lg:col-span-6">
+              <div
+                className={
+                  heroIsCentered
+                    ? 'space-y-10'
+                    : 'grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center'
+                }
+              >
+                {/* Hero Copy Column */}
+                <div
+                  className={
+                    heroIsCentered
+                      ? `${heroCenterBlockCls} ${heroTextAlignCls}`
+                      : `lg:col-span-6 ${heroTextAlignCls} ${
+                          heroLayout === 'reversed' ? 'lg:order-2 lg:pl-4' : 'lg:order-1'
+                        }`
+                  }
+                >
                   <p className="animate-hero-up text-[11px] sm:text-xs font-semibold uppercase tracking-[0.16em] text-[#E6C575] mb-3.5">
                     {copy.institutionLabel}
                   </p>
 
                   <h1
-                    className={`animate-hero-up font-editorial portal-hero-title ${getHeroTitleScaleClass(profile.hero_title_scale)} font-extrabold tracking-tight text-white [text-wrap:balance]`}
+                    className={`animate-hero-up font-editorial portal-hero-title ${getHeroTitleScaleClass(profile.hero_title_scale)} ${heroTitleLeadingCls} ${heroTitleTrackingCls} font-extrabold text-white [text-wrap:balance]`}
                   >
                     {profile.hero_title}
                   </h1>
@@ -959,35 +1000,41 @@ export function PublicPortal({
                   )}
 
                   <p
-                    className={`animate-hero-up-delay mt-4 portal-hero-subtitle ${getHeroSubtitleScaleClass(profile.hero_subtitle_scale)} text-[#E2E8F0] max-w-lg`}
+                    className={`animate-hero-up-delay mt-4 portal-hero-subtitle ${getHeroSubtitleScaleClass(profile.hero_subtitle_scale)} ${heroBodyLeadingCls} ${heroSubtitleWidthCls} text-[#E2E8F0]`}
                   >
                     {profile.hero_subtitle}
                   </p>
 
                   {/* Inline Gold KPI Row */}
-                  <div className="animate-hero-up-delay mt-6 sm:mt-7 grid grid-cols-3 sm:flex sm:flex-wrap items-start gap-x-4 sm:gap-x-10 gap-y-4">
-                    <div>
-                      <p className="font-editorial text-xl sm:text-[1.8rem] font-bold text-[#E6C575] tabular-nums leading-none">
-                        {profile.accreditation}
-                      </p>
-                      <p className="text-[11px] sm:text-xs text-white/80 mt-1.5 leading-snug">{copy.stat1Label}</p>
+                  {heroShowStats && (
+                    <div
+                      className={`animate-hero-up-delay mt-6 sm:mt-7 grid grid-cols-3 sm:flex sm:flex-wrap items-start gap-x-4 sm:gap-x-10 gap-y-4 ${heroFlexJustifyCls}`}
+                    >
+                      <div>
+                        <p className="font-editorial text-xl sm:text-[1.8rem] font-bold text-[#E6C575] tabular-nums leading-none">
+                          {profile.accreditation}
+                        </p>
+                        <p className="text-[11px] sm:text-xs text-white/80 mt-1.5 leading-snug">{copy.stat1Label}</p>
+                      </div>
+                      <div>
+                        <p className="font-editorial text-xl sm:text-[1.8rem] font-bold text-[#E6C575] tabular-nums leading-none">
+                          {profile.student_count}
+                        </p>
+                        <p className="text-[11px] sm:text-xs text-white/80 mt-1.5 leading-snug">{copy.stat3Label}</p>
+                      </div>
+                      <div>
+                        <p className="font-editorial text-xl sm:text-[1.8rem] font-bold text-[#E6C575] tabular-nums leading-none">
+                          {profile.teacher_count}
+                        </p>
+                        <p className="text-[11px] sm:text-xs text-white/80 mt-1.5 leading-snug">{copy.stat4Label}</p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="font-editorial text-xl sm:text-[1.8rem] font-bold text-[#E6C575] tabular-nums leading-none">
-                        {profile.student_count}
-                      </p>
-                      <p className="text-[11px] sm:text-xs text-white/80 mt-1.5 leading-snug">{copy.stat3Label}</p>
-                    </div>
-                    <div>
-                      <p className="font-editorial text-xl sm:text-[1.8rem] font-bold text-[#E6C575] tabular-nums leading-none">
-                        {profile.teacher_count}
-                      </p>
-                      <p className="text-[11px] sm:text-xs text-white/80 mt-1.5 leading-snug">{copy.stat4Label}</p>
-                    </div>
-                  </div>
+                  )}
 
                   {/* Primary Deep-Navy Rounded CTA + Quiet Secondary Link */}
-                  <div className="animate-hero-up-delay mt-7 sm:mt-8 flex flex-wrap items-center gap-3 sm:gap-4">
+                  <div
+                    className={`animate-hero-up-delay mt-7 sm:mt-8 flex flex-wrap items-center gap-3 sm:gap-4 ${heroFlexJustifyCls}`}
+                  >
                     <a
                       href="#layanan"
                       className="inline-flex items-center justify-center gap-2 rounded-full bg-[#0D284E]/95 hover:bg-[#163B70] text-white border border-white/20 text-sm font-semibold px-6 min-h-[46px] shadow-[0_12px_30px_rgba(6,18,38,0.45)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150 whitespace-nowrap shrink-0"
@@ -1005,9 +1052,22 @@ export function PublicPortal({
                   </div>
                 </div>
 
-                {/* Right Column: Floating Frosted-Glass Highlight Panel */}
-                <div className="lg:col-span-6 lg:pl-4">
-                  <div className="rounded-[24px] sm:rounded-[28px] border border-white/25 bg-white/14 backdrop-blur-xl p-3.5 sm:p-5 shadow-[0_24px_64px_rgba(5,15,35,0.42)] space-y-2.5 sm:space-y-3">
+                {/* Floating Frosted-Glass Highlight Panel */}
+                {heroShowHighlights && (
+                  <div
+                    className={
+                      heroLayout === 'center'
+                        ? 'max-w-5xl mx-auto'
+                        : `lg:col-span-6 ${heroLayout === 'reversed' ? 'lg:order-1 lg:pr-4' : 'lg:order-2 lg:pl-4'}`
+                    }
+                  >
+                    <div
+                      className={
+                        heroLayout === 'center'
+                          ? 'grid grid-cols-1 md:grid-cols-3 gap-3 rounded-[24px] border border-white/25 bg-white/12 backdrop-blur-xl p-3.5 sm:p-4 shadow-[0_24px_64px_rgba(5,15,35,0.42)]'
+                          : 'rounded-[24px] sm:rounded-[28px] border border-white/25 bg-white/14 backdrop-blur-xl p-3.5 sm:p-5 shadow-[0_24px_64px_rgba(5,15,35,0.42)] space-y-2.5 sm:space-y-3'
+                      }
+                    >
                     {/* Card 1: Principal Spotlight */}
                     <a
                       href="#profil"
@@ -1100,6 +1160,7 @@ export function PublicPortal({
                     </a>
                   </div>
                 </div>
+                )}
               </div>
             </div>
           </div>
@@ -1196,7 +1257,13 @@ export function PublicPortal({
         {/* LAYANAN & TAUTAN CEPAT (DYNAMIC FROM DB) */}
         <section id="layanan" className="bg-[#F1F5F9] border-b border-[#E2E8F0] py-14 lg:py-20">
           <RevealSection className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 pb-10">
+            <div
+              className={`pb-10 ${
+                portalHeadingCenter
+                  ? 'text-center max-w-2xl mx-auto space-y-3'
+                  : 'flex flex-col md:flex-row md:items-end md:justify-between gap-4'
+              }`}
+            >
               <div>
                 <p className="text-xs font-bold text-[#2563EB] tracking-wide mb-2">
                   {copy.servicesEyebrow}
@@ -1205,7 +1272,7 @@ export function PublicPortal({
                   {copy.servicesTitle}
                 </h2>
               </div>
-              <p className="text-sm sm:text-base text-[#475569] max-w-md">
+              <p className={`text-sm sm:text-base text-[#475569] ${portalHeadingCenter ? 'max-w-xl mx-auto' : 'max-w-md'}`}>
                 {copy.servicesSubtitle}
               </p>
             </div>
@@ -1782,7 +1849,13 @@ export function PublicPortal({
         {/* BERITA & PENGUMUMAN (Featured + 3-Column Card Grid) */}
         <section id="berita" className="bg-[#F1F5F9] border-b border-[#E2E8F0] py-16 lg:py-24">
           <RevealSection className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 pb-8">
+            <div
+              className={`pb-8 ${
+                portalHeadingCenter
+                  ? 'flex flex-col items-center text-center gap-5'
+                  : 'flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6'
+              }`}
+            >
               <div>
                 <p className="text-xs font-bold text-[#2563EB] tracking-wide mb-2">
                   {copy.newsEyebrow}
@@ -2089,7 +2162,13 @@ export function PublicPortal({
         {/* GALERI DOKUMENTASI */}
         <section id="galeri" className="bg-[#F1F5F9] border-b border-[#E2E8F0] py-16 lg:py-24">
           <RevealSection className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 pb-8">
+            <div
+              className={`pb-8 ${
+                portalHeadingCenter
+                  ? 'flex flex-col items-center text-center gap-5'
+                  : 'flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6'
+              }`}
+            >
               <div>
                 <p className="text-xs font-bold text-[#2563EB] tracking-wide mb-2">
                   {copy.galleryEyebrow}

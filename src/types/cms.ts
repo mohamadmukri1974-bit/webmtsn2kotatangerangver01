@@ -37,6 +37,13 @@ export type PortalFontKey =
   | 'merriweather'
   | 'lora';
 
+export type HeroLayoutKey = 'split' | 'center' | 'reversed';
+export type HeroTextAlignKey = 'left' | 'center' | 'right';
+export type HeroLineHeightKey = 'tight' | 'normal' | 'relaxed';
+export type HeroLetterSpacingKey = 'tight' | 'normal' | 'wide';
+export type HeroContentWidthKey = 'compact' | 'normal' | 'wide';
+export type PortalHeadingAlignKey = 'left' | 'center';
+
 export interface SchoolProfile {
   id: string;
   school_name: string;
@@ -68,6 +75,14 @@ export interface SchoolProfile {
   hero_title_scale?: number;
   hero_subtitle_scale?: number;
   portal_text_scale?: number;
+  hero_layout?: HeroLayoutKey;
+  hero_text_align?: HeroTextAlignKey;
+  hero_line_height?: HeroLineHeightKey;
+  hero_letter_spacing?: HeroLetterSpacingKey;
+  hero_content_width?: HeroContentWidthKey;
+  portal_heading_align?: PortalHeadingAlignKey;
+  hero_show_stats?: boolean;
+  hero_show_highlights?: boolean;
   services_eyebrow?: string;
   services_title?: string;
   services_subtitle?: string;
