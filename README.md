@@ -61,10 +61,17 @@ Aplikasi berjalan di `http://localhost:3000`.
 ### Perintah Lainnya
 
 ```bash
-npm run build   # Build produksi ke folder dist/
-npm run lint    # Cek tipe TypeScript (tsc --noEmit)
-npx eslint firestore.rules   # Validasi aturan keamanan Firestore
+npm run build      # Build produksi ke folder dist/
+npm run lint       # Cek tipe TypeScript (tsc --noEmit)
+npm run lint:rules # Validasi aturan keamanan Firestore
+npm run push:auto  # Cek lint/rules/build lalu commit & push otomatis ke GitHub
 ```
+
+## Auto-Push & CI GitHub
+
+- Jalankan `npm run push:auto` (atau `npm run push:auto -- "pesan commit"`) dari komputer lokal setelah repositori Git terhubung ke `origin`. Skrip otomatis menjalankan pengecekan TypeScript, `firestore.rules`, dan build produksi, serta menolak commit jika ada file `.env` rahasia yang ikut ter-stage.
+- Tambahkan `--skip-checks` jika ingin melewati pengecekan build lokal.
+- Setiap *push* atau *pull request* ke branch `main` otomatis diperiksa oleh GitHub Actions (`.github/workflows/ci.yml`).
 
 ## Publikasi ke Vercel
 
