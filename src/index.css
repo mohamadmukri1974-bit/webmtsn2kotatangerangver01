@@ -323,3 +323,209 @@
   opacity: 0.5;
 }
 
+/* ============================================================================
+   Portal Typography Settings (Fonts & Responsive Text Scales)
+   Applied strictly inside Layer 1 (.portal-scope) and Admin live preview boxes.
+   ============================================================================ */
+
+.font-preview-jakarta { font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif; }
+.font-preview-inter { font-family: "Inter", system-ui, -apple-system, sans-serif; }
+.font-preview-poppins { font-family: "Poppins", system-ui, -apple-system, sans-serif; }
+.font-preview-montserrat { font-family: "Montserrat", system-ui, -apple-system, sans-serif; }
+.font-preview-nunito { font-family: "Nunito", system-ui, -apple-system, sans-serif; }
+.font-preview-playfair { font-family: "Playfair Display", Georgia, serif; }
+.font-preview-merriweather { font-family: "Merriweather", Georgia, serif; }
+.font-preview-lora { font-family: "Lora", Georgia, serif; }
+
+.portal-heading-jakarta { --portal-heading-font: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif; }
+.portal-heading-inter { --portal-heading-font: "Inter", system-ui, -apple-system, sans-serif; }
+.portal-heading-poppins { --portal-heading-font: "Poppins", system-ui, -apple-system, sans-serif; }
+.portal-heading-montserrat { --portal-heading-font: "Montserrat", system-ui, -apple-system, sans-serif; }
+.portal-heading-nunito { --portal-heading-font: "Nunito", system-ui, -apple-system, sans-serif; }
+.portal-heading-playfair { --portal-heading-font: "Playfair Display", Georgia, serif; }
+.portal-heading-merriweather { --portal-heading-font: "Merriweather", Georgia, serif; }
+.portal-heading-lora { --portal-heading-font: "Lora", Georgia, serif; }
+
+.portal-body-jakarta { --portal-body-font: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif; }
+.portal-body-inter { --portal-body-font: "Inter", system-ui, -apple-system, sans-serif; }
+.portal-body-poppins { --portal-body-font: "Poppins", system-ui, -apple-system, sans-serif; }
+.portal-body-montserrat { --portal-body-font: "Montserrat", system-ui, -apple-system, sans-serif; }
+.portal-body-nunito { --portal-body-font: "Nunito", system-ui, -apple-system, sans-serif; }
+.portal-body-playfair { --portal-body-font: "Playfair Display", Georgia, serif; }
+.portal-body-merriweather { --portal-body-font: "Merriweather", Georgia, serif; }
+.portal-body-lora { --portal-body-font: "Lora", Georgia, serif; }
+
+.portal-scope {
+  font-family: var(--portal-body-font, var(--font-sans));
+}
+
+.portal-scope .font-editorial,
+.portal-scope h1,
+.portal-scope h2,
+.portal-scope h3,
+.portal-scope h4 {
+  font-family: var(--portal-heading-font, var(--font-sans));
+}
+
+/* Hero Title Scale (60% - 150%) */
+.hero-title-scale-60 { --hero-title-mult: 0.6; }
+.hero-title-scale-70 { --hero-title-mult: 0.7; }
+.hero-title-scale-80 { --hero-title-mult: 0.8; }
+.hero-title-scale-90 { --hero-title-mult: 0.9; }
+.hero-title-scale-100 { --hero-title-mult: 1; }
+.hero-title-scale-110 { --hero-title-mult: 1.1; }
+.hero-title-scale-120 { --hero-title-mult: 1.2; }
+.hero-title-scale-130 { --hero-title-mult: 1.3; }
+.hero-title-scale-140 { --hero-title-mult: 1.4; }
+.hero-title-scale-150 { --hero-title-mult: 1.5; }
+
+.portal-hero-title {
+  font-size: calc(2rem * var(--hero-title-mult, 1));
+  line-height: 1.1;
+}
+
+@media (min-width: 640px) {
+  .portal-hero-title {
+    font-size: calc(3rem * var(--hero-title-mult, 1));
+    line-height: 1.08;
+  }
+}
+
+@media (min-width: 1024px) {
+  .portal-hero-title {
+    font-size: calc(3.45rem * var(--hero-title-mult, 1));
+    line-height: 1.08;
+  }
+}
+
+/* Hero Tagline & Subtitle Scale (75% - 140%) */
+.hero-tagline-scale-75, .hero-sub-scale-75 { --hero-sub-mult: 0.75; }
+.hero-tagline-scale-80, .hero-sub-scale-80 { --hero-sub-mult: 0.8; }
+.hero-tagline-scale-85, .hero-sub-scale-85 { --hero-sub-mult: 0.85; }
+.hero-tagline-scale-90, .hero-sub-scale-90 { --hero-sub-mult: 0.9; }
+.hero-tagline-scale-95, .hero-sub-scale-95 { --hero-sub-mult: 0.95; }
+.hero-tagline-scale-100, .hero-sub-scale-100 { --hero-sub-mult: 1; }
+.hero-tagline-scale-110, .hero-sub-scale-110 { --hero-sub-mult: 1.1; }
+.hero-tagline-scale-120, .hero-sub-scale-120 { --hero-sub-mult: 1.2; }
+.hero-tagline-scale-130, .hero-sub-scale-130 { --hero-sub-mult: 1.3; }
+.hero-tagline-scale-140, .hero-sub-scale-140 { --hero-sub-mult: 1.4; }
+
+.portal-hero-tagline {
+  font-size: calc(1.125rem * var(--hero-sub-mult, 1));
+  line-height: 1.32;
+}
+
+@media (min-width: 640px) {
+  .portal-hero-tagline {
+    font-size: calc(1.5rem * var(--hero-sub-mult, 1));
+  }
+}
+
+@media (min-width: 1024px) {
+  .portal-hero-tagline {
+    font-size: calc(1.75rem * var(--hero-sub-mult, 1));
+  }
+}
+
+.portal-hero-subtitle {
+  font-size: calc(0.875rem * var(--hero-sub-mult, 1));
+  line-height: 1.62;
+}
+
+@media (min-width: 640px) {
+  .portal-hero-subtitle {
+    font-size: calc(0.96875rem * var(--hero-sub-mult, 1));
+  }
+}
+
+/* Global Portal Text Scale (85% - 120%) — excludes sticky header & hero section */
+.portal-text-scale-85 { --portal-text-mult: 0.85; }
+.portal-text-scale-90 { --portal-text-mult: 0.9; }
+.portal-text-scale-95 { --portal-text-mult: 0.95; }
+.portal-text-scale-100 { --portal-text-mult: 1; }
+.portal-text-scale-105 { --portal-text-mult: 1.05; }
+.portal-text-scale-110 { --portal-text-mult: 1.1; }
+.portal-text-scale-115 { --portal-text-mult: 1.15; }
+.portal-text-scale-120 { --portal-text-mult: 1.2; }
+
+.portal-scope:not(.portal-text-scale-100) main section:not(#beranda) .text-xs,
+.portal-scope:not(.portal-text-scale-100) footer .text-xs,
+.portal-preview-body:not(.portal-text-scale-100) .text-xs {
+  font-size: calc(0.75rem * var(--portal-text-mult, 1));
+}
+
+.portal-scope:not(.portal-text-scale-100) main section:not(#beranda) .text-sm,
+.portal-scope:not(.portal-text-scale-100) footer .text-sm,
+.portal-preview-body:not(.portal-text-scale-100) .text-sm {
+  font-size: calc(0.875rem * var(--portal-text-mult, 1));
+}
+
+.portal-scope:not(.portal-text-scale-100) main section:not(#beranda) .text-base,
+.portal-scope:not(.portal-text-scale-100) footer .text-base,
+.portal-preview-body:not(.portal-text-scale-100) .text-base {
+  font-size: calc(1rem * var(--portal-text-mult, 1));
+}
+
+.portal-scope:not(.portal-text-scale-100) main section:not(#beranda) .text-lg,
+.portal-scope:not(.portal-text-scale-100) footer .text-lg,
+.portal-preview-body:not(.portal-text-scale-100) .text-lg {
+  font-size: calc(1.125rem * var(--portal-text-mult, 1));
+}
+
+.portal-scope:not(.portal-text-scale-100) main section:not(#beranda) .text-xl,
+.portal-scope:not(.portal-text-scale-100) footer .text-xl,
+.portal-preview-body:not(.portal-text-scale-100) .text-xl {
+  font-size: calc(1.25rem * var(--portal-text-mult, 1));
+}
+
+.portal-scope:not(.portal-text-scale-100) main section:not(#beranda) .text-2xl,
+.portal-scope:not(.portal-text-scale-100) footer .text-2xl {
+  font-size: calc(1.5rem * var(--portal-text-mult, 1));
+}
+
+.portal-scope:not(.portal-text-scale-100) main section:not(#beranda) .text-3xl,
+.portal-scope:not(.portal-text-scale-100) footer .text-3xl {
+  font-size: calc(1.875rem * var(--portal-text-mult, 1));
+}
+
+.portal-scope:not(.portal-text-scale-100) main section:not(#beranda) .text-4xl,
+.portal-scope:not(.portal-text-scale-100) footer .text-4xl {
+  font-size: calc(2.25rem * var(--portal-text-mult, 1));
+}
+
+.portal-scope:not(.portal-text-scale-100) main section:not(#beranda) .text-5xl,
+.portal-scope:not(.portal-text-scale-100) footer .text-5xl {
+  font-size: calc(3rem * var(--portal-text-mult, 1));
+}
+
+.portal-scope .portal-preview-heading,
+.portal-preview-heading {
+  font-family: var(--portal-heading-font, var(--font-sans));
+}
+
+.portal-preview-body {
+  font-family: var(--portal-body-font, var(--font-sans));
+}
+
+.portal-preview-hero-title {
+  font-size: calc(1.45rem * var(--hero-title-mult, 1));
+  line-height: 1.12;
+}
+
+@media (min-width: 640px) {
+  .portal-preview-hero-title {
+    font-size: calc(1.95rem * var(--hero-title-mult, 1));
+  }
+}
+
+.portal-preview-hero-tagline {
+  font-size: calc(0.95rem * var(--hero-sub-mult, 1));
+  line-height: 1.32;
+}
+
+.portal-preview-hero-subtitle {
+  font-size: calc(0.8125rem * var(--hero-sub-mult, 1));
+  line-height: 1.55;
+}
+
+

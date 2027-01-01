@@ -52,6 +52,14 @@ import {
   sanitizeUrl,
 } from '../../lib/utils';
 import { PROFILE_COPY_DEFAULTS } from '../../lib/seedData';
+import {
+  getHeroSubtitleScaleClass,
+  getHeroTaglineScaleClass,
+  getHeroTitleScaleClass,
+  getPortalBodyFontClass,
+  getPortalHeadingFontClass,
+  getPortalTextScaleClass,
+} from '../../lib/typography';
 import { BrandEmblem } from '../common/BrandEmblem';
 import { SafeImage } from '../common/SafeImage';
 import { SafeRichText } from '../common/SafeRichText';
@@ -602,8 +610,15 @@ export function PublicPortal({
         : 'border-transparent hover:border-[#2563EB]/60 hover:text-[#2563EB]'
     }`;
 
+  const portalTypographyClasses = [
+    'portal-scope',
+    getPortalHeadingFontClass(profile.hero_font_family),
+    getPortalBodyFontClass(profile.body_font_family),
+    getPortalTextScaleClass(profile.portal_text_scale),
+  ].join(' ');
+
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-[#F1F5F9] text-[#0F172A] overflow-x-clip">
+    <div className={`min-h-[100dvh] flex flex-col bg-[#F1F5F9] text-[#0F172A] overflow-x-clip ${portalTypographyClasses}`}>
       {/* OPTIONAL ANNOUNCEMENT RIBBON */}
       {showAnnouncement && (
         <div className="bg-gradient-to-r from-[#0B1E3B] via-[#102B52] to-[#1D4ED8] text-[#F8FAFC] border-b border-[#D6AE54]/30">
@@ -929,17 +944,23 @@ export function PublicPortal({
                     {copy.institutionLabel}
                   </p>
 
-                  <h1 className="animate-hero-up font-editorial text-[2rem] sm:text-5xl lg:text-[3.45rem] font-extrabold leading-[1.08] tracking-tight text-white [text-wrap:balance]">
+                  <h1
+                    className={`animate-hero-up font-editorial portal-hero-title ${getHeroTitleScaleClass(profile.hero_title_scale)} font-extrabold tracking-tight text-white [text-wrap:balance]`}
+                  >
                     {profile.hero_title}
                   </h1>
 
                   {profile.tagline && (
-                    <p className="animate-hero-up mt-2 font-editorial text-lg sm:text-2xl lg:text-[1.75rem] font-medium leading-snug text-[#E6D19E]">
+                    <p
+                      className={`animate-hero-up mt-2 font-editorial portal-hero-tagline ${getHeroTaglineScaleClass(profile.hero_subtitle_scale)} font-medium text-[#E6D19E]`}
+                    >
                       {profile.tagline}
                     </p>
                   )}
 
-                  <p className="animate-hero-up-delay mt-4 text-sm sm:text-[15.5px] leading-relaxed text-[#E2E8F0] max-w-lg">
+                  <p
+                    className={`animate-hero-up-delay mt-4 portal-hero-subtitle ${getHeroSubtitleScaleClass(profile.hero_subtitle_scale)} text-[#E2E8F0] max-w-lg`}
+                  >
                     {profile.hero_subtitle}
                   </p>
 

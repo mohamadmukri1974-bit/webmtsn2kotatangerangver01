@@ -220,117 +220,35 @@ service cloud.firestore {
         && isSafeOptionalUrl(data.get('social_whatsapp', ''));
     }
 
-    function isValidMissionItem(val) {
-      return val is string && val.size() <= 400;
+    function isValidPortalFont(val) {
+      return val is string
+        && val in ['jakarta', 'inter', 'poppins', 'montserrat', 'nunito', 'playfair', 'merriweather', 'lora'];
+    }
+
+    function isValidScale(val, minVal, maxVal) {
+      return val is number && val >= minVal && val <= maxVal;
+    }
+
+    function isValidProfileTypography(data) {
+      return isValidPortalFont(data.get('hero_font_family', 'jakarta'))
+        && isValidPortalFont(data.get('body_font_family', 'jakarta'))
+        && isValidScale(data.get('hero_title_scale', 100), 60, 150)
+        && isValidScale(data.get('hero_subtitle_scale', 100), 75, 140)
+        && isValidScale(data.get('portal_text_scale', 100), 85, 120);
     }
 
     function isValidMissionList(items) {
       return items is list
         && items.size() <= 20
-        && (items.size() < 1 || isValidMissionItem(items[0]))
-        && (items.size() < 2 || isValidMissionItem(items[1]))
-        && (items.size() < 3 || isValidMissionItem(items[2]))
-        && (items.size() < 4 || isValidMissionItem(items[3]))
-        && (items.size() < 5 || isValidMissionItem(items[4]))
-        && (items.size() < 6 || isValidMissionItem(items[5]))
-        && (items.size() < 7 || isValidMissionItem(items[6]))
-        && (items.size() < 8 || isValidMissionItem(items[7]))
-        && (items.size() < 9 || isValidMissionItem(items[8]))
-        && (items.size() < 10 || isValidMissionItem(items[9]))
-        && (items.size() < 11 || isValidMissionItem(items[10]))
-        && (items.size() < 12 || isValidMissionItem(items[11]))
-        && (items.size() < 13 || isValidMissionItem(items[12]))
-        && (items.size() < 14 || isValidMissionItem(items[13]))
-        && (items.size() < 15 || isValidMissionItem(items[14]))
-        && (items.size() < 16 || isValidMissionItem(items[15]))
-        && (items.size() < 17 || isValidMissionItem(items[16]))
-        && (items.size() < 18 || isValidMissionItem(items[17]))
-        && (items.size() < 19 || isValidMissionItem(items[18]))
-        && (items.size() < 20 || isValidMissionItem(items[19]));
+        && (items.size() == 0 || (items[0] is string && items[0].size() <= 400))
+        && items.join('').size() <= 8000;
     }
 
-    function isValidShortItem(val) {
-      return val is string && val.size() <= 300;
-    }
-
-    function isValidSpmbRequirements(items) {
+    function isValidSpmbList(items, maxItems, maxTotalChars) {
       return items is list
-        && items.size() <= 30
-        && (items.size() < 1 || isValidShortItem(items[0]))
-        && (items.size() < 2 || isValidShortItem(items[1]))
-        && (items.size() < 3 || isValidShortItem(items[2]))
-        && (items.size() < 4 || isValidShortItem(items[3]))
-        && (items.size() < 5 || isValidShortItem(items[4]))
-        && (items.size() < 6 || isValidShortItem(items[5]))
-        && (items.size() < 7 || isValidShortItem(items[6]))
-        && (items.size() < 8 || isValidShortItem(items[7]))
-        && (items.size() < 9 || isValidShortItem(items[8]))
-        && (items.size() < 10 || isValidShortItem(items[9]))
-        && (items.size() < 11 || isValidShortItem(items[10]))
-        && (items.size() < 12 || isValidShortItem(items[11]))
-        && (items.size() < 13 || isValidShortItem(items[12]))
-        && (items.size() < 14 || isValidShortItem(items[13]))
-        && (items.size() < 15 || isValidShortItem(items[14]))
-        && (items.size() < 16 || isValidShortItem(items[15]))
-        && (items.size() < 17 || isValidShortItem(items[16]))
-        && (items.size() < 18 || isValidShortItem(items[17]))
-        && (items.size() < 19 || isValidShortItem(items[18]))
-        && (items.size() < 20 || isValidShortItem(items[19]))
-        && (items.size() < 21 || isValidShortItem(items[20]))
-        && (items.size() < 22 || isValidShortItem(items[21]))
-        && (items.size() < 23 || isValidShortItem(items[22]))
-        && (items.size() < 24 || isValidShortItem(items[23]))
-        && (items.size() < 25 || isValidShortItem(items[24]))
-        && (items.size() < 26 || isValidShortItem(items[25]))
-        && (items.size() < 27 || isValidShortItem(items[26]))
-        && (items.size() < 28 || isValidShortItem(items[27]))
-        && (items.size() < 29 || isValidShortItem(items[28]))
-        && (items.size() < 30 || isValidShortItem(items[29]));
-    }
-
-    function isValidSpmbSchedule(items) {
-      return items is list
-        && items.size() <= 20
-        && (items.size() < 1 || isValidShortItem(items[0]))
-        && (items.size() < 2 || isValidShortItem(items[1]))
-        && (items.size() < 3 || isValidShortItem(items[2]))
-        && (items.size() < 4 || isValidShortItem(items[3]))
-        && (items.size() < 5 || isValidShortItem(items[4]))
-        && (items.size() < 6 || isValidShortItem(items[5]))
-        && (items.size() < 7 || isValidShortItem(items[6]))
-        && (items.size() < 8 || isValidShortItem(items[7]))
-        && (items.size() < 9 || isValidShortItem(items[8]))
-        && (items.size() < 10 || isValidShortItem(items[9]))
-        && (items.size() < 11 || isValidShortItem(items[10]))
-        && (items.size() < 12 || isValidShortItem(items[11]))
-        && (items.size() < 13 || isValidShortItem(items[12]))
-        && (items.size() < 14 || isValidShortItem(items[13]))
-        && (items.size() < 15 || isValidShortItem(items[14]))
-        && (items.size() < 16 || isValidShortItem(items[15]))
-        && (items.size() < 17 || isValidShortItem(items[16]))
-        && (items.size() < 18 || isValidShortItem(items[17]))
-        && (items.size() < 19 || isValidShortItem(items[18]))
-        && (items.size() < 20 || isValidShortItem(items[19]));
-    }
-
-    function isValidSpmbFlowSteps(items) {
-      return items is list
-        && items.size() <= 15
-        && (items.size() < 1 || isValidShortItem(items[0]))
-        && (items.size() < 2 || isValidShortItem(items[1]))
-        && (items.size() < 3 || isValidShortItem(items[2]))
-        && (items.size() < 4 || isValidShortItem(items[3]))
-        && (items.size() < 5 || isValidShortItem(items[4]))
-        && (items.size() < 6 || isValidShortItem(items[5]))
-        && (items.size() < 7 || isValidShortItem(items[6]))
-        && (items.size() < 8 || isValidShortItem(items[7]))
-        && (items.size() < 9 || isValidShortItem(items[8]))
-        && (items.size() < 10 || isValidShortItem(items[9]))
-        && (items.size() < 11 || isValidShortItem(items[10]))
-        && (items.size() < 12 || isValidShortItem(items[11]))
-        && (items.size() < 13 || isValidShortItem(items[12]))
-        && (items.size() < 14 || isValidShortItem(items[13]))
-        && (items.size() < 15 || isValidShortItem(items[14]));
+        && items.size() <= maxItems
+        && (items.size() == 0 || (items[0] is string && items[0].size() <= 300))
+        && items.join('').size() <= maxTotalChars;
     }
 
     function isValidSchoolProfile(data) {
@@ -344,6 +262,7 @@ service cloud.firestore {
           'npsn', 'nsm', 'accreditation', 'founded_year', 'student_count', 'teacher_count',
           'stat_1_label', 'stat_2_label', 'stat_3_label', 'stat_4_label',
           'hero_title', 'hero_subtitle', 'hero_image_url', 'hero_primary_cta', 'hero_secondary_cta',
+          'hero_font_family', 'body_font_family', 'hero_title_scale', 'hero_subtitle_scale', 'portal_text_scale',
           'services_eyebrow', 'services_title', 'services_subtitle',
           'profile_eyebrow', 'profile_heading',
           'news_eyebrow', 'news_title',
@@ -371,6 +290,7 @@ service cloud.firestore {
         && isSafeOptionalImageRef(data.get('principal_photo_url', ''))
         && isSafeOptionalUrl(data.get('maps_url', ''))
         && isValidProfileSocialUrls(data)
+        && isValidProfileTypography(data)
         && isValidProfileMetaStrings(data)
         && isValidPortalBrandStrings(data)
         && isValidPortalHeadingStrings(data)
@@ -575,9 +495,9 @@ service cloud.firestore {
         && data.get('section_bg_opacity', 100) is number
         && data.get('section_bg_opacity', 100) >= 0 && data.get('section_bg_opacity', 100) <= 100
         && isSafeOptionalUrl(data.get('registration_url', ''))
-        && isValidSpmbRequirements(data.requirements)
-        && isValidSpmbSchedule(data.schedule_items)
-        && isValidSpmbFlowSteps(data.flow_steps)
+        && isValidSpmbList(data.requirements, 30, 9000)
+        && isValidSpmbList(data.schedule_items, 20, 6000)
+        && isValidSpmbList(data.flow_steps, 15, 4500)
         && (
           data.get('academic_year', '')
           + data.get('subtitle', '')

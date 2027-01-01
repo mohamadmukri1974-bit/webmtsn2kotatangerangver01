@@ -56,6 +56,12 @@ import {
 } from './firebase';
 import { listMediaAssets } from './mediaService';
 import {
+  clampHeroSubtitleScale,
+  clampHeroTitleScale,
+  clampPortalTextScale,
+  sanitizePortalFont,
+} from './typography';
+import {
   EMPTY_CMS_DATA,
   EMPTY_PROFILE,
   EMPTY_SPMB,
@@ -1422,6 +1428,11 @@ function buildSchoolProfilePayload(profile: SchoolProfile): Record<string, unkno
     hero_image_url: sanitizeOptionalImageUrlForWrite(profile.hero_image_url),
     hero_primary_cta: clampString(profile.hero_primary_cta, 60),
     hero_secondary_cta: clampString(profile.hero_secondary_cta, 60),
+    hero_font_family: sanitizePortalFont(profile.hero_font_family, 'jakarta'),
+    body_font_family: sanitizePortalFont(profile.body_font_family, 'jakarta'),
+    hero_title_scale: clampHeroTitleScale(profile.hero_title_scale),
+    hero_subtitle_scale: clampHeroSubtitleScale(profile.hero_subtitle_scale),
+    portal_text_scale: clampPortalTextScale(profile.portal_text_scale),
     services_eyebrow: clampString(profile.services_eyebrow, 80),
     services_title: clampString(profile.services_title, 120),
     services_subtitle: clampString(profile.services_subtitle, 300),

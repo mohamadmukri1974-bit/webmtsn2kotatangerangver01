@@ -11,6 +11,7 @@ import {
   Mail,
   MailOpen,
   MapPin,
+  Minus,
   Pencil,
   Plus,
   Printer,
@@ -19,6 +20,7 @@ import {
   Search,
   Send,
   Trash2,
+  Type,
   X,
 } from 'lucide-react';
 import type {
@@ -48,6 +50,29 @@ import {
   slugify,
 } from '../../lib/utils';
 import { PROFILE_COPY_DEFAULTS } from '../../lib/seedData';
+import {
+  DEFAULT_BODY_FONT,
+  DEFAULT_HERO_FONT,
+  DEFAULT_HERO_SUBTITLE_SCALE,
+  DEFAULT_HERO_TITLE_SCALE,
+  DEFAULT_PORTAL_TEXT_SCALE,
+  HERO_SUBTITLE_SCALES,
+  HERO_TITLE_SCALES,
+  PORTAL_FONT_OPTIONS,
+  PORTAL_TEXT_SCALES,
+  clampHeroSubtitleScale,
+  clampHeroTitleScale,
+  clampPortalTextScale,
+  getFontPreviewClass,
+  getHeroSubtitleScaleClass,
+  getHeroTaglineScaleClass,
+  getHeroTitleScaleClass,
+  getPortalBodyFontClass,
+  getPortalFontLabel,
+  getPortalHeadingFontClass,
+  getPortalTextScaleClass,
+  sanitizePortalFont,
+} from '../../lib/typography';
 import { BrandEmblem } from '../common/BrandEmblem';
 import { SafeImage } from '../common/SafeImage';
 import { ImageSourceInput } from '../common/ImageSourceInput';
@@ -1686,7 +1711,34 @@ export function ProfileManager({
       footer_contact_title: PROFILE_COPY_DEFAULTS.footer_contact_title,
       footer_social_title: PROFILE_COPY_DEFAULTS.footer_social_title,
       footer_copyright: PROFILE_COPY_DEFAULTS.footer_copyright,
+      hero_font_family: DEFAULT_HERO_FONT,
+      body_font_family: DEFAULT_BODY_FONT,
+      hero_title_scale: DEFAULT_HERO_TITLE_SCALE,
+      hero_subtitle_scale: DEFAULT_HERO_SUBTITLE_SCALE,
+      portal_text_scale: DEFAULT_PORTAL_TEXT_SCALE,
     }));
+  }
+
+  function resetTypographyDefaults() {
+    setForm((prev) => ({
+      ...prev,
+      hero_font_family: DEFAULT_HERO_FONT,
+      body_font_family: DEFAULT_BODY_FONT,
+      hero_title_scale: DEFAULT_HERO_TITLE_SCALE,
+      hero_subtitle_scale: DEFAULT_HERO_SUBTITLE_SCALE,
+      portal_text_scale: DEFAULT_PORTAL_TEXT_SCALE,
+    }));
+  }
+
+  function stepDiscreteScale(
+    scales: readonly number[],
+    current: number,
+    direction: -1 | 1,
+  ): number {
+    const idx = scales.indexOf(current);
+    if (idx === -1) return scales[Math.floor(scales.length / 2)];
+    const nextIdx = Math.max(0, Math.min(scales.length - 1, idx + direction));
+    return scales[nextIdx];
   }
 
   const tabs: Array<{ key: ProfileTab; label: string; Icon: typeof ImageIcon }> = [
@@ -2085,6 +2137,374 @@ export function ProfileManager({
               previewAspect="aspect-[16/9]"
             />
           </div>
+
+          {/* TIPOGRAFI: JENIS FONT & UKURAN TULISAN */}
+          {(() => {
+            const heroFont = sanitizePortalFont(form.hero_font_family, DEFAULT_HERO_FONT);
+            const bodyFont = sanitizePortalFont(form.body_font_family, DEFAULT_BODY_FONT);
+            const titleScale = clampHeroTitleScale(form.hero_title_scale);
+            const subScale = clampHeroSubtitleScale(form.hero_subtitle_scale);
+            const portalScale = clampPortalTextScale(form.portal_text_scale);
+            const titleIdx = Math.max(0, HERO_TITLE_SCALES.indexOf(titleScale as (typeof HERO_TITLE_SCALES)[number]));
+            const subIdx = Math.max(0, HERO_SUBTITLE_SCALES.indexOf(subScale as (typeof HERO_SUBTITLE_SCALES)[number]));
+            const portalIdx = Math.max(0, PORTAL_TEXT_SCALES.indexOf(portalScale as (typeof PORTAL_TEXT_SCALES)[number]));
+
+            return (
+              <div className="bg-white border border-[#E2E8F0] rounded-xl shadow-[0_1px_3px_rgba(16,43,82,0.04)] p-6 space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E2E8F0]">
+                  <div className="flex items-center gap-2.5">
+                    <span className="h-9 w-9 rounded-lg bg-[#EFF6FF] border border-[#DBEAFE] text-[#2563EB] flex items-center justify-center shrink-0">
+                      <Type className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <h3 className="font-editorial text-lg font-semibold text-[#0F172A]">
+                        Jenis Font & Ukuran Tulisan Portal
+                      </h3>
+                      <p className="text-xs text-[#64748B]">
+                        Atur jenis huruf serta besar-kecil tulisan judul Hero, subjudul Hero, dan isi portal publik (Layer 1).
+                      </p>
+                    </div>
+                  </div>
+                  {canEdit && (
+                    <button
+                      type="button"
+                      onClick={resetTypographyDefaults}
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2563EB] hover:text-[#1D4ED8] cursor-pointer"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      <span>Reset Font & Ukuran</span>
+                    </button>
+                  )}
+                </div>
+
+                {/* Live Preview */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-[#334155] uppercase tracking-wider">
+                      Pratinjau Langsung
+                    </p>
+                    <p className="text-[11px] text-[#64748B]">
+                      Judul: <strong className="text-[#102B52]">{getPortalFontLabel(heroFont)}</strong> · Isi:{' '}
+                      <strong className="text-[#102B52]">{getPortalFontLabel(bodyFont)}</strong>
+                    </p>
+                  </div>
+
+                  <div
+                    className={`rounded-xl overflow-hidden border border-[#CBD5E1] ${getPortalHeadingFontClass(heroFont)} ${getPortalBodyFontClass(bodyFont)}`}
+                  >
+                    <div className="bg-gradient-to-br from-[#08172E] via-[#102B52] to-[#163B70] px-5 py-6 text-white">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#E6C575] mb-2">
+                        {form.institution_label || PROFILE_COPY_DEFAULTS.institution_label}
+                      </p>
+                      <p
+                        className={`portal-preview-heading portal-preview-hero-title font-extrabold tracking-tight text-white ${getHeroTitleScaleClass(titleScale)}`}
+                      >
+                        {form.hero_title || 'MTsN 2 Kota Tangerang'}
+                      </p>
+                      {form.tagline && (
+                        <p
+                          className={`portal-preview-heading portal-preview-hero-tagline mt-1.5 font-medium text-[#E6D19E] ${getHeroTaglineScaleClass(subScale)}`}
+                        >
+                          {form.tagline}
+                        </p>
+                      )}
+                      <p
+                        className={`portal-preview-body portal-preview-hero-subtitle mt-2.5 text-[#E2E8F0] max-w-xl ${getHeroSubtitleScaleClass(subScale)}`}
+                      >
+                        {form.hero_subtitle || 'Contoh paragraf subjudul hero madrasah yang dapat disesuaikan ukurannya.'}
+                      </p>
+                    </div>
+                    <div className={`bg-[#F8FAFC] px-5 py-4 border-t border-[#E2E8F0] portal-preview-body ${getPortalTextScaleClass(portalScale)}`}>
+                      <p className="portal-preview-heading text-base font-semibold text-[#102B52]">
+                        {form.services_title || PROFILE_COPY_DEFAULTS.services_title}
+                      </p>
+                      <p className="text-sm text-[#475569] mt-1 leading-relaxed">
+                        {form.services_subtitle || PROFILE_COPY_DEFAULTS.services_subtitle}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Size Controls */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {/* Hero Title Scale */}
+                  <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <label htmlFor="hero-title-scale" className="text-xs font-semibold text-[#0F172A]">
+                        Ukuran Judul Hero
+                      </label>
+                      <span className="text-xs font-bold text-[#2563EB] bg-[#EFF6FF] border border-[#DBEAFE] px-2 py-0.5 rounded-md tabular-nums">
+                        {titleScale}%
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={!canEdit || titleIdx <= 0}
+                        onClick={() =>
+                          setForm({
+                            ...form,
+                            hero_title_scale: stepDiscreteScale(HERO_TITLE_SCALES, titleScale, -1),
+                          })
+                        }
+                        aria-label="Perkecil ukuran judul hero"
+                        className="h-9 w-9 rounded-lg border border-[#CBD5E1] bg-white text-[#102B52] flex items-center justify-center hover:bg-[#EFF6FF] hover:border-[#2563EB] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0 transition-colors"
+                      >
+                        <Minus className="h-4 w-4" />
+                      </button>
+                      <input
+                        id="hero-title-scale"
+                        type="range"
+                        disabled={!canEdit}
+                        min={0}
+                        max={HERO_TITLE_SCALES.length - 1}
+                        step={1}
+                        value={titleIdx}
+                        onChange={(e) =>
+                          setForm({
+                            ...form,
+                            hero_title_scale: HERO_TITLE_SCALES[Number(e.target.value)] ?? DEFAULT_HERO_TITLE_SCALE,
+                          })
+                        }
+                        className="w-full accent-[#2563EB] cursor-pointer disabled:cursor-not-allowed"
+                      />
+                      <button
+                        type="button"
+                        disabled={!canEdit || titleIdx >= HERO_TITLE_SCALES.length - 1}
+                        onClick={() =>
+                          setForm({
+                            ...form,
+                            hero_title_scale: stepDiscreteScale(HERO_TITLE_SCALES, titleScale, 1),
+                          })
+                        }
+                        aria-label="Perbesar ukuran judul hero"
+                        className="h-9 w-9 rounded-lg border border-[#CBD5E1] bg-white text-[#102B52] flex items-center justify-center hover:bg-[#EFF6FF] hover:border-[#2563EB] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0 transition-colors"
+                      >
+                        <Plus className="h-4 w-4" />
+                      </button>
+                    </div>
+                    <div className="flex justify-between text-[10px] text-[#64748B]">
+                      <span>Kecil (60%)</span>
+                      <span>Standar (100%)</span>
+                      <span>Besar (150%)</span>
+                    </div>
+                  </div>
+
+                  {/* Hero Subtitle Scale */}
+                  <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <label htmlFor="hero-sub-scale" className="text-xs font-semibold text-[#0F172A]">
+                        Tagline & Subjudul Hero
+                      </label>
+                      <span className="text-xs font-bold text-[#2563EB] bg-[#EFF6FF] border border-[#DBEAFE] px-2 py-0.5 rounded-md tabular-nums">
+                        {subScale}%
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={!canEdit || subIdx <= 0}
+                        onClick={() =>
+                          setForm({
+                            ...form,
+                            hero_subtitle_scale: stepDiscreteScale(HERO_SUBTITLE_SCALES, subScale, -1),
+                          })
+                        }
+                        aria-label="Perkecil ukuran subjudul hero"
+                        className="h-9 w-9 rounded-lg border border-[#CBD5E1] bg-white text-[#102B52] flex items-center justify-center hover:bg-[#EFF6FF] hover:border-[#2563EB] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0 transition-colors"
+                      >
+                        <Minus className="h-4 w-4" />
+                      </button>
+                      <input
+                        id="hero-sub-scale"
+                        type="range"
+                        disabled={!canEdit}
+                        min={0}
+                        max={HERO_SUBTITLE_SCALES.length - 1}
+                        step={1}
+                        value={subIdx}
+                        onChange={(e) =>
+                          setForm({
+                            ...form,
+                            hero_subtitle_scale:
+                              HERO_SUBTITLE_SCALES[Number(e.target.value)] ?? DEFAULT_HERO_SUBTITLE_SCALE,
+                          })
+                        }
+                        className="w-full accent-[#2563EB] cursor-pointer disabled:cursor-not-allowed"
+                      />
+                      <button
+                        type="button"
+                        disabled={!canEdit || subIdx >= HERO_SUBTITLE_SCALES.length - 1}
+                        onClick={() =>
+                          setForm({
+                            ...form,
+                            hero_subtitle_scale: stepDiscreteScale(HERO_SUBTITLE_SCALES, subScale, 1),
+                          })
+                        }
+                        aria-label="Perbesar ukuran subjudul hero"
+                        className="h-9 w-9 rounded-lg border border-[#CBD5E1] bg-white text-[#102B52] flex items-center justify-center hover:bg-[#EFF6FF] hover:border-[#2563EB] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0 transition-colors"
+                      >
+                        <Plus className="h-4 w-4" />
+                      </button>
+                    </div>
+                    <div className="flex justify-between text-[10px] text-[#64748B]">
+                      <span>Kecil (75%)</span>
+                      <span>Standar (100%)</span>
+                      <span>Besar (140%)</span>
+                    </div>
+                  </div>
+
+                  {/* Global Portal Text Scale */}
+                  <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <label htmlFor="portal-text-scale" className="text-xs font-semibold text-[#0F172A]">
+                        Skala Teks Portal Umum
+                      </label>
+                      <span className="text-xs font-bold text-[#2563EB] bg-[#EFF6FF] border border-[#DBEAFE] px-2 py-0.5 rounded-md tabular-nums">
+                        {portalScale}%
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={!canEdit || portalIdx <= 0}
+                        onClick={() =>
+                          setForm({
+                            ...form,
+                            portal_text_scale: stepDiscreteScale(PORTAL_TEXT_SCALES, portalScale, -1),
+                          })
+                        }
+                        aria-label="Perkecil skala teks portal"
+                        className="h-9 w-9 rounded-lg border border-[#CBD5E1] bg-white text-[#102B52] flex items-center justify-center hover:bg-[#EFF6FF] hover:border-[#2563EB] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0 transition-colors"
+                      >
+                        <Minus className="h-4 w-4" />
+                      </button>
+                      <input
+                        id="portal-text-scale"
+                        type="range"
+                        disabled={!canEdit}
+                        min={0}
+                        max={PORTAL_TEXT_SCALES.length - 1}
+                        step={1}
+                        value={portalIdx}
+                        onChange={(e) =>
+                          setForm({
+                            ...form,
+                            portal_text_scale: PORTAL_TEXT_SCALES[Number(e.target.value)] ?? DEFAULT_PORTAL_TEXT_SCALE,
+                          })
+                        }
+                        className="w-full accent-[#2563EB] cursor-pointer disabled:cursor-not-allowed"
+                      />
+                      <button
+                        type="button"
+                        disabled={!canEdit || portalIdx >= PORTAL_TEXT_SCALES.length - 1}
+                        onClick={() =>
+                          setForm({
+                            ...form,
+                            portal_text_scale: stepDiscreteScale(PORTAL_TEXT_SCALES, portalScale, 1),
+                          })
+                        }
+                        aria-label="Perbesar skala teks portal"
+                        className="h-9 w-9 rounded-lg border border-[#CBD5E1] bg-white text-[#102B52] flex items-center justify-center hover:bg-[#EFF6FF] hover:border-[#2563EB] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0 transition-colors"
+                      >
+                        <Plus className="h-4 w-4" />
+                      </button>
+                    </div>
+                    <div className="flex justify-between text-[10px] text-[#64748B]">
+                      <span>Kecil (85%)</span>
+                      <span>Standar (100%)</span>
+                      <span>Besar (120%)</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Font Pickers */}
+                <div className="space-y-5">
+                  <div>
+                    <p className={labelCls}>Jenis Font Judul & Hero</p>
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+                      {PORTAL_FONT_OPTIONS.map((opt) => {
+                        const selected = heroFont === opt.key;
+                        return (
+                          <button
+                            key={`hero-font-${opt.key}`}
+                            type="button"
+                            disabled={!canEdit}
+                            onClick={() => setForm({ ...form, hero_font_family: opt.key })}
+                            className={`text-left rounded-xl border p-3 transition-all cursor-pointer disabled:cursor-not-allowed ${
+                              selected
+                                ? 'border-[#2563EB] bg-[#EFF6FF] ring-2 ring-[#2563EB]/20'
+                                : 'border-[#E2E8F0] bg-white hover:border-[#94A3B8] hover:bg-[#F8FAFC]'
+                            }`}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <span
+                                className={`text-2xl font-bold leading-none text-[#102B52] ${getFontPreviewClass(opt.key)}`}
+                              >
+                                Aa
+                              </span>
+                              <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-white border border-[#E2E8F0] text-[#64748B]">
+                                {opt.category}
+                              </span>
+                            </div>
+                            <p className={`mt-2 text-xs font-semibold text-[#0F172A] truncate ${opt.previewClass}`}>
+                              {opt.label}
+                            </p>
+                            <p className="text-[11px] text-[#64748B] truncate mt-0.5">
+                              {opt.description}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className={labelCls}>Jenis Font Isi & Paragraf Portal</p>
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+                      {PORTAL_FONT_OPTIONS.map((opt) => {
+                        const selected = bodyFont === opt.key;
+                        return (
+                          <button
+                            key={`body-font-${opt.key}`}
+                            type="button"
+                            disabled={!canEdit}
+                            onClick={() => setForm({ ...form, body_font_family: opt.key })}
+                            className={`text-left rounded-xl border p-3 transition-all cursor-pointer disabled:cursor-not-allowed ${
+                              selected
+                                ? 'border-[#2563EB] bg-[#EFF6FF] ring-2 ring-[#2563EB]/20'
+                                : 'border-[#E2E8F0] bg-white hover:border-[#94A3B8] hover:bg-[#F8FAFC]'
+                            }`}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <span
+                                className={`text-xl font-medium leading-none text-[#102B52] ${getFontPreviewClass(opt.key)}`}
+                              >
+                                Abc
+                              </span>
+                              <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-white border border-[#E2E8F0] text-[#64748B]">
+                                {opt.category}
+                              </span>
+                            </div>
+                            <p className={`mt-2 text-xs font-semibold text-[#0F172A] truncate ${opt.previewClass}`}>
+                              {opt.label}
+                            </p>
+                            <p className="text-[11px] text-[#64748B] truncate mt-0.5">
+                              {opt.description}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                <p className="text-xs text-[#64748B] bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-3.5 py-2.5">
+                  Tip: Klik tombol <strong className="text-[#102B52]">Simpan Perubahan</strong> di bagian atas kanan agar perubahan font dan ukuran langsung tampil di portal publik tanpa perlu deploy ulang.
+                </p>
+              </div>
+            );
+          })()}
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Layanan */}

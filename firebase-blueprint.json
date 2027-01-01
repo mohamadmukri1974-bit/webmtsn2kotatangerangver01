@@ -30,6 +30,17 @@
         "hero_image_url": { "type": "string", "maxLength": 500 },
         "hero_primary_cta": { "type": "string", "maxLength": 60 },
         "hero_secondary_cta": { "type": "string", "maxLength": 60 },
+        "hero_font_family": {
+          "type": "string",
+          "enum": ["jakarta", "inter", "poppins", "montserrat", "nunito", "playfair", "merriweather", "lora"]
+        },
+        "body_font_family": {
+          "type": "string",
+          "enum": ["jakarta", "inter", "poppins", "montserrat", "nunito", "playfair", "merriweather", "lora"]
+        },
+        "hero_title_scale": { "type": "number", "minimum": 60, "maximum": 150 },
+        "hero_subtitle_scale": { "type": "number", "minimum": 75, "maximum": 140 },
+        "portal_text_scale": { "type": "number", "minimum": 85, "maximum": 120 },
         "services_eyebrow": { "type": "string", "maxLength": 80 },
         "services_title": { "type": "string", "maxLength": 120 },
         "services_subtitle": { "type": "string", "maxLength": 300 },

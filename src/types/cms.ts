@@ -27,6 +27,16 @@ export type IconKey =
   | 'calendar'
   | 'mail';
 
+export type PortalFontKey =
+  | 'jakarta'
+  | 'inter'
+  | 'poppins'
+  | 'montserrat'
+  | 'nunito'
+  | 'playfair'
+  | 'merriweather'
+  | 'lora';
+
 export interface SchoolProfile {
   id: string;
   school_name: string;
@@ -53,6 +63,11 @@ export interface SchoolProfile {
   hero_image_url: string;
   hero_primary_cta?: string;
   hero_secondary_cta?: string;
+  hero_font_family?: PortalFontKey;
+  body_font_family?: PortalFontKey;
+  hero_title_scale?: number;
+  hero_subtitle_scale?: number;
+  portal_text_scale?: number;
   services_eyebrow?: string;
   services_title?: string;
   services_subtitle?: string;

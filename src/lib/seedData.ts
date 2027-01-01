@@ -21,6 +21,11 @@ export const PROFILE_COPY_DEFAULTS = {
   stat_4_label: 'Pendidik & Tenaga Kependidikan',
   hero_primary_cta: 'Jelajahi Layanan',
   hero_secondary_cta: 'Kenali Profil Madrasah',
+  hero_font_family: 'jakarta' as const,
+  body_font_family: 'jakarta' as const,
+  hero_title_scale: 100,
+  hero_subtitle_scale: 100,
+  portal_text_scale: 100,
   services_eyebrow: 'Layanan Terpadu Digital',
   services_title: 'Layanan & Tautan Cepat',
   services_subtitle:
