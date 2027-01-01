@@ -1,7 +1,9 @@
 import {
+  getRedirectResult,
   GoogleAuthProvider,
   onAuthStateChanged,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   type User,
 } from 'firebase/auth';
@@ -270,6 +272,63 @@ export function subscribeAuthChanges(
   });
 }
 
+function mapGoogleAuthError(err: unknown): string {
+  const code =
+    err && typeof err === 'object' && 'code' in err ? String((err as { code?: unknown }).code || '') : '';
+  const msg = err instanceof Error ? err.message : 'Gagal masuk dengan Google.';
+  const combined = `${code} ${msg}`;
+  const host = typeof window !== 'undefined' ? window.location.hostname : 'domain-ini';
+
+  if (combined.includes('popup-closed-by-user')) {
+    return 'Jendela login Google ditutup sebelum proses selesai. Coba lagi atau gunakan tombol "Login via Redirect" di bawah.';
+  }
+  if (combined.includes('cancelled-popup-request')) {
+    return 'Permintaan login Google dibatalkan karena ada jendela login lain yang masih terbuka. Tutup popup lain lalu coba lagi.';
+  }
+  if (combined.includes('popup-blocked')) {
+    return `Popup login Google diblokir oleh browser (${code || 'auth/popup-blocked'}). Izinkan popup untuk "${host}" atau gunakan tombol "Login via Redirect" di bawah.`;
+  }
+  if (combined.includes('unauthorized-domain')) {
+    return `Domain "${host}" belum terdaftar di Authorized domains Firebase (${code || 'auth/unauthorized-domain'}). Tambahkan "${host}" di Firebase Console → Authentication → Settings → Authorized domains.`;
+  }
+  if (combined.includes('operation-not-allowed')) {
+    return `Provider Google Sign-In belum aktif di Firebase Authentication (${code || 'auth/operation-not-allowed'}). Aktifkan Google di Firebase Console → Authentication → Sign-in method.`;
+  }
+  if (combined.includes('network-request-failed')) {
+    return `Koneksi ke server Google Sign-In gagal (${code || 'auth/network-request-failed'}). Periksa jaringan internet, VPN, atau pemblokir iklan di browser Anda.`;
+  }
+  const friendly = extractFriendlyErrorMessage(err, 'Gagal masuk dengan Firebase Auth.');
+  return code ? `${friendly} (Kode: ${code})` : friendly;
+}
+
+async function finalizeGoogleUser(user: User): Promise<{
+  admin?: AdminUserState;
+  unauthorizedEmail?: string;
+  uid?: string;
+  error?: string;
+}> {
+  if (!user.email) {
+    await signOut(auth);
+    return { error: 'Akun Google tidak memiliki alamat email yang valid.' };
+  }
+  const role = await resolveAdminRole(user);
+  if (!role) {
+    return {
+      unauthorizedEmail: user.email,
+      uid: user.uid,
+      error: `Akun ${user.email} (UID: ${user.uid}) belum terdaftar dalam daftar admin MTsN 2 Kota Tangerang. Minta Super Admin menambahkan UID tersebut di menu Pengaturan Firebase.`,
+    };
+  }
+  return {
+    admin: {
+      id: user.uid,
+      email: user.email,
+      displayName: user.displayName || user.email,
+      role,
+    },
+  };
+}
+
 export async function signInWithGoogle(): Promise<{
   admin?: AdminUserState;
   unauthorizedEmail?: string;
@@ -280,33 +339,35 @@ export async function signInWithGoogle(): Promise<{
   provider.setCustomParameters({ prompt: 'select_account' });
   try {
     const cred = await signInWithPopup(auth, provider);
-    const user = cred.user;
-    if (!user.email) {
-      await signOut(auth);
-      return { error: 'Akun Google tidak memiliki alamat email yang valid.' };
-    }
-    const role = await resolveAdminRole(user);
-    if (!role) {
-      return {
-        unauthorizedEmail: user.email,
-        uid: user.uid,
-        error: `Akun ${user.email} (UID: ${user.uid}) belum terdaftar dalam daftar admin MTsN 2 Kota Tangerang. Minta Super Admin menambahkan UID tersebut di menu Pengaturan Firebase.`,
-      };
-    }
-    return {
-      admin: {
-        id: user.uid,
-        email: user.email,
-        displayName: user.displayName || user.email,
-        role,
-      },
-    };
+    return await finalizeGoogleUser(cred.user);
   } catch (err) {
-    const msg = err instanceof Error ? err.message : 'Gagal masuk dengan Google.';
-    if (msg.includes('popup-closed-by-user')) {
-      return { error: 'Jendela login Google ditutup sebelum selesai.' };
-    }
-    return { error: extractFriendlyErrorMessage(err, 'Gagal masuk dengan Firebase Auth.') };
+    return { error: mapGoogleAuthError(err) };
+  }
+}
+
+export async function signInWithGoogleRedirect(): Promise<{ error?: string }> {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  try {
+    await signInWithRedirect(auth, provider);
+    return {};
+  } catch (err) {
+    return { error: mapGoogleAuthError(err) };
+  }
+}
+
+export async function consumeGoogleRedirectResult(): Promise<{
+  admin?: AdminUserState;
+  unauthorizedEmail?: string;
+  uid?: string;
+  error?: string;
+}> {
+  try {
+    const cred = await getRedirectResult(auth);
+    if (!cred?.user) return {};
+    return await finalizeGoogleUser(cred.user);
+  } catch (err) {
+    return { error: mapGoogleAuthError(err) };
   }
 }
 
@@ -1424,9 +1485,38 @@ export async function saveSchoolProfile(
 
 // ---------- Contact Messages (Public Create, Restricted Read/Update/Delete) ----------
 
+const PUBLIC_SUBMIT_COOLDOWN_MS = 20_000;
+
+function checkPublicSubmitCooldown(key: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const storageKey = `mtsn2_cooldown_${key}`;
+    const lastTs = Number(window.sessionStorage.getItem(storageKey) || '0');
+    const elapsed = Date.now() - lastTs;
+    if (lastTs > 0 && elapsed < PUBLIC_SUBMIT_COOLDOWN_MS) {
+      const waitSec = Math.ceil((PUBLIC_SUBMIT_COOLDOWN_MS - elapsed) / 1000);
+      throw new Error(`Mohon tunggu ${waitSec} detik sebelum mengirim lagi.`);
+    }
+  } catch (err) {
+    if (err instanceof Error && err.message.startsWith('Mohon tunggu')) {
+      throw err;
+    }
+  }
+}
+
+function markPublicSubmitCooldown(key: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.setItem(`mtsn2_cooldown_${key}`, String(Date.now()));
+  } catch {
+    // Ignore storage restriction errors.
+  }
+}
+
 export async function submitContactMessage(
   payload: Omit<ContactMessage, 'id' | 'is_read' | 'created_at'>,
 ): Promise<void> {
+  checkPublicSubmitCooldown('contact');
   const email = clampString(payload.sender_email, 150);
   if (!isValidEmailFormat(email)) {
     throw new Error('Alamat email pengirim tidak valid.');
@@ -1451,6 +1541,7 @@ export async function submitContactMessage(
       created_at: serverTimestamp(),
       updated_at: serverTimestamp(),
     });
+    markPublicSubmitCooldown('contact');
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
   }
@@ -1522,6 +1613,7 @@ function sanitizeTestimonialPayload(
 export async function submitPublicTestimonial(
   payload: Omit<TestimonialMessage, 'id' | 'is_published' | 'sort_order' | 'created_at' | 'updated_at'>,
 ): Promise<void> {
+  checkPublicSubmitCooldown('testimonial');
   const id = sanitizeId(undefined, 'testi');
   const path = `testimonials/${id}`;
   const clean = sanitizeTestimonialPayload(
@@ -1534,6 +1626,7 @@ export async function submitPublicTestimonial(
       created_at: serverTimestamp(),
       updated_at: serverTimestamp(),
     });
+    markPublicSubmitCooldown('testimonial');
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
   }

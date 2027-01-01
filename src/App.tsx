@@ -28,6 +28,7 @@ import {
 import { EMPTY_CMS_DATA } from './lib/seedData';
 import {
   canRoleViewLogs,
+  consumeGoogleRedirectResult,
   deleteAgenda,
   deleteAnnouncement,
   deleteDocument,
@@ -46,6 +47,7 @@ import {
   saveSpmbInfo,
   seedInitialMadrasahData,
   signInWithGoogle,
+  signInWithGoogleRedirect,
   signOutAdmin,
   submitContactMessage,
   submitPublicTestimonial,
@@ -74,7 +76,13 @@ import { AdminDashboard } from './components/admin/AdminDashboard';
 type AppRoute = 'public' | 'admin';
 
 function readInitialRoute(): AppRoute {
-  if (window.location.hash.startsWith('#/admin')) return 'admin';
+  if (
+    window.location.hash.startsWith('#/admin') ||
+    window.location.pathname === '/admin' ||
+    window.location.pathname.startsWith('/admin/')
+  ) {
+    return 'admin';
+  }
   return 'public';
 }
 
@@ -85,6 +93,7 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [adminUser, setAdminUser] = useState<AdminUserState | null>(null);
+  const [authRedirectError, setAuthRedirectError] = useState<string | null>(null);
   const [unauthorizedInfo, setUnauthorizedInfo] = useState<{
     email: string;
     uid: string;
@@ -153,8 +162,29 @@ export default function App() {
     void testConnection();
   }, []);
 
-  // Auth Readiness Gate
+  // Auth Readiness Gate (+ consume redirect sign-in result on deployed standalone domains)
   useEffect(() => {
+    void consumeGoogleRedirectResult().then((res) => {
+      if (res.unauthorizedEmail && res.uid) {
+        setUnauthorizedInfo({ email: res.unauthorizedEmail, uid: res.uid });
+      }
+      if (res.error) {
+        setAuthRedirectError(res.error);
+        setRoute('admin');
+      } else if (res.admin) {
+        setAuthRedirectError(null);
+        setAdminUser(res.admin);
+        setRoute('admin');
+        void logSafe(
+          'LOGIN',
+          'auth',
+          `Login Admin Google (redirect) berhasil (${res.admin.email})`,
+          res.admin.id,
+          res.admin,
+        );
+      }
+    });
+
     const unsubscribe = subscribeAuthChanges(({ user, admin, unauthorizedEmail }) => {
       setAdminUser(admin);
       if (user && !admin && unauthorizedEmail) {
@@ -201,12 +231,19 @@ export default function App() {
   }
 
   function navigateToPortal() {
+    if (
+      window.location.pathname === '/admin' ||
+      window.location.pathname.startsWith('/admin/')
+    ) {
+      window.history.replaceState(null, '', '/');
+    }
     window.location.hash = '';
     setRoute('public');
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
   async function handleLoginGoogle(): Promise<string | null> {
+    setAuthRedirectError(null);
     const result = await signInWithGoogle();
     if (result.unauthorizedEmail && result.uid) {
       setUnauthorizedInfo({ email: result.unauthorizedEmail, uid: result.uid });
@@ -227,6 +264,12 @@ export default function App() {
       pushToast('success', 'Berhasil masuk ke Dashboard Admin Firebase.');
     }
     return null;
+  }
+
+  async function handleLoginGoogleRedirect(): Promise<string | null> {
+    setAuthRedirectError(null);
+    const result = await signInWithGoogleRedirect();
+    return result.error || null;
   }
 
   async function handleSignOut() {
@@ -779,8 +822,10 @@ export default function App() {
             logoUrl={data.profile.logo_url}
             unauthorizedEmail={unauthorizedInfo?.email}
             unauthorizedUid={unauthorizedInfo?.uid}
+            initialError={authRedirectError}
             onBackToPortal={navigateToPortal}
             onLoginGoogle={handleLoginGoogle}
+            onLoginGoogleRedirect={handleLoginGoogleRedirect}
             onSignOutUnauthorized={handleSignOutUnauthorized}
           />
         )

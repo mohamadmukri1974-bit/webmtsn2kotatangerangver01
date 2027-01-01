@@ -284,6 +284,56 @@ export function formatBytesKb(bytes: number): string {
   return `${Math.round(bytes / 1024)} KB`;
 }
 
+export function formatBytesHuman(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+export interface MediaUsageSummary {
+  totalFiles: number;
+  totalBytes: number;
+  largestBytes: number;
+  largeFileCount: number;
+  recommendedBudgetBytes: number;
+  usagePct: number;
+  status: 'safe' | 'warning' | 'high';
+}
+
+const RECOMMENDED_MEDIA_BUDGET_BYTES = 15 * 1024 * 1024; // 15 MB soft budget for Firestore base64 docs
+const LARGE_MEDIA_THRESHOLD_BYTES = 350 * 1024; // 350 KB
+
+export function computeMediaUsageSummary(items: MediaAssetItem[]): MediaUsageSummary {
+  let totalBytes = 0;
+  let largestBytes = 0;
+  let largeFileCount = 0;
+
+  for (const item of items) {
+    const size = Math.max(0, Number(item.size_bytes) || 0);
+    totalBytes += size;
+    if (size > largestBytes) largestBytes = size;
+    if (size >= LARGE_MEDIA_THRESHOLD_BYTES) largeFileCount += 1;
+  }
+
+  const usagePct = Math.min(100, Math.round((totalBytes / RECOMMENDED_MEDIA_BUDGET_BYTES) * 100));
+  const status: MediaUsageSummary['status'] =
+    usagePct >= 80 || items.length >= 80
+      ? 'high'
+      : usagePct >= 50 || largeFileCount >= 5
+        ? 'warning'
+        : 'safe';
+
+  return {
+    totalFiles: items.length,
+    totalBytes,
+    largestBytes,
+    largeFileCount,
+    recommendedBudgetBytes: RECOMMENDED_MEDIA_BUDGET_BYTES,
+    usagePct,
+    status,
+  };
+}
+
 export async function listMediaAssets(maxCount = 60): Promise<MediaAssetItem[]> {
   try {
     const snap = await getDocs(query(collection(db, 'media_assets'), limit(maxCount)));

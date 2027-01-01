@@ -1,14 +1,17 @@
 import { useState } from 'react';
-import { ArrowLeft, LogIn, ShieldCheck, UserX } from 'lucide-react';
+import { ArrowLeft, Check, Copy, ExternalLink, LogIn, ShieldCheck, UserX } from 'lucide-react';
 import { BrandEmblem } from '../common/BrandEmblem';
+import { firebaseMeta } from '../../lib/firebase';
 
 interface AdminLoginProps {
   schoolName: string;
   logoUrl?: string;
   unauthorizedEmail?: string | null;
   unauthorizedUid?: string | null;
+  initialError?: string | null;
   onBackToPortal: () => void;
   onLoginGoogle: () => Promise<string | null>;
+  onLoginGoogleRedirect?: () => Promise<string | null>;
   onSignOutUnauthorized?: () => Promise<void>;
 }
 
@@ -17,12 +20,39 @@ export function AdminLogin({
   logoUrl,
   unauthorizedEmail,
   unauthorizedUid,
+  initialError,
   onBackToPortal,
   onLoginGoogle,
+  onLoginGoogleRedirect,
   onSignOutUnauthorized,
 }: AdminLoginProps) {
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [redirecting, setRedirecting] = useState(false);
+  const [error, setError] = useState<string | null>(initialError || null);
+  const [copiedHost, setCopiedHost] = useState(false);
+
+  const activeHost = typeof window !== 'undefined' ? window.location.hostname : '';
+  const isInsideIframe = (() => {
+    try {
+      return typeof window !== 'undefined' && window.self !== window.top;
+    } catch {
+      return true;
+    }
+  })();
+  const displayedError = error || initialError || null;
+  const isDomainError = Boolean(displayedError && displayedError.includes('unauthorized-domain'));
+  const authSettingsUrl = `https://console.firebase.google.com/project/${firebaseMeta.projectId}/authentication/settings`;
+
+  async function handleCopyHost() {
+    if (!activeHost) return;
+    try {
+      await navigator.clipboard.writeText(activeHost);
+      setCopiedHost(true);
+      setTimeout(() => setCopiedHost(false), 2000);
+    } catch {
+      setCopiedHost(false);
+    }
+  }
 
   async function handleGoogleLogin() {
     setError(null);
@@ -32,6 +62,18 @@ export function AdminLogin({
       if (err) setError(err);
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleGoogleRedirectLogin() {
+    if (!onLoginGoogleRedirect) return;
+    setError(null);
+    setRedirecting(true);
+    try {
+      const err = await onLoginGoogleRedirect();
+      if (err) setError(err);
+    } finally {
+      setRedirecting(false);
     }
   }
 
@@ -136,22 +178,57 @@ export function AdminLogin({
               </div>
             )}
 
-            {error && (
-              <div className="mt-6 p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 leading-relaxed">
-                {error}
+            {displayedError && (
+              <div className="mt-6 p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 leading-relaxed space-y-2.5">
+                <p>{displayedError}</p>
+                {isDomainError && activeHost && (
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={handleCopyHost}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-white border border-red-200 px-2.5 py-1.5 font-semibold text-red-900 hover:bg-red-100/60 transition-colors cursor-pointer"
+                    >
+                      {copiedHost ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                      <span>{copiedHost ? `Disalin: ${activeHost}` : `Salin "${activeHost}"`}</span>
+                    </button>
+                    <a
+                      href={authSettingsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-lg bg-red-700 hover:bg-red-800 text-white font-semibold px-2.5 py-1.5 transition-colors"
+                    >
+                      <span>Buka Authorized domains</span>
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  </div>
+                )}
               </div>
             )}
 
-            <div className="mt-8 space-y-3.5">
+            <div className="mt-8 space-y-3">
               <button
                 type="button"
-                disabled={submitting}
+                disabled={submitting || redirecting}
                 onClick={handleGoogleLogin}
                 className="w-full inline-flex items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-[#2563EB] via-[#1D4ED8] to-[#6941C6] hover:from-[#1D4ED8] hover:to-[#5B35B2] active:scale-[0.99] disabled:opacity-60 text-white text-sm font-semibold py-3.5 px-5 shadow-[0_12px_28px_rgba(37,99,235,0.32)] transition-all duration-150 cursor-pointer"
               >
                 <LogIn className="h-4 w-4 text-[#F2DFAD]" />
                 <span>{submitting ? 'Memverifikasi akun Google...' : 'Masuk dengan Google'}</span>
               </button>
+              {!isInsideIframe && onLoginGoogleRedirect && (
+                <button
+                  type="button"
+                  disabled={submitting || redirecting}
+                  onClick={handleGoogleRedirectLogin}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] disabled:opacity-60 text-[#334155] text-xs font-semibold py-2.5 px-4 transition-colors cursor-pointer"
+                >
+                  <span>
+                    {redirecting
+                      ? 'Mengalihkan ke Google...'
+                      : 'Login via Redirect (alternatif HP / bila popup diblokir)'}
+                  </span>
+                </button>
+              )}
               <p className="text-[11px] text-[#64748B] leading-relaxed">
                 Autentikasi dikelola penuh oleh Firebase Authentication. Password tidak pernah disimpan di aplikasi ini.
               </p>

@@ -9,6 +9,7 @@ import {
   FileDown,
   FileStack,
   FolderOpen,
+  GitBranch,
   GraduationCap,
   HardDrive,
   Images,
@@ -64,6 +65,7 @@ import {
 } from './CmsExtraManagers';
 import { FirebaseSettings } from './FirebaseSettings';
 import { BackupRestoreManager } from './BackupRestoreManager';
+import { GithubDeployManager } from './GithubDeployManager';
 import { TestimonialsManager } from './TestimonialsManager';
 
 interface AdminDashboardProps {
@@ -135,6 +137,7 @@ const SECTION_META: Record<AdminSection, { label: string; group: string }> = {
   testimonials: { label: 'Pesan & Testimoni', group: 'Layanan' },
   activity: { label: 'Log Aktivitas', group: 'Sistem' },
   backup: { label: 'Backup & Restore', group: 'Sistem' },
+  github: { label: 'GitHub & Deploy', group: 'Sistem' },
   settings: { label: 'Pengguna & RBAC', group: 'Sistem' },
 };
 
@@ -248,6 +251,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
       items: [
         { key: 'activity', label: 'Log Aktivitas', Icon: Activity, visible: canViewLogs },
         { key: 'backup', label: 'Backup & Restore', Icon: HardDrive },
+        { key: 'github', label: 'GitHub & Deploy', Icon: GitBranch, visible: canEditSite },
         { key: 'settings', label: 'RBAC & Pengaturan', Icon: Database },
       ],
     },
@@ -907,6 +911,10 @@ export function AdminDashboard(props: AdminDashboardProps) {
               onExportBackup={props.onExportBackup}
               onRestoreWithOptions={props.onRestoreWithOptions}
             />
+          )}
+
+          {section === 'github' && canEditSite && (
+            <GithubDeployManager firebaseMeta={props.firebaseMeta} />
           )}
 
           {section === 'settings' && (

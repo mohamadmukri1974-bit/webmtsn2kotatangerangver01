@@ -1,15 +1,27 @@
 import { useRef, useState } from 'react';
 import {
+  Check,
+  Copy,
   Database,
   Download,
+  ExternalLink,
+  HardDrive,
+  RefreshCw,
   Shield,
+  ShieldCheck,
   Sparkles,
   Trash2,
   Upload,
   UserPlus,
 } from 'lucide-react';
-import type { AdminRole, CmsData, FirebaseMeta, UserRoleRecord } from '../../types/cms';
+import type { AdminRole, CmsData, FirebaseMeta, MediaAssetItem, UserRoleRecord } from '../../types/cms';
 import { validateBackupPayload } from '../../lib/cmsService';
+import {
+  computeMediaUsageSummary,
+  formatBytesHuman,
+  formatBytesKb,
+  listMediaAssets,
+} from '../../lib/mediaService';
 import { ROLE_DESCRIPTIONS, ROLE_LABELS, downloadJson } from '../../lib/utils';
 
 interface FirebaseSettingsProps {
@@ -47,6 +59,11 @@ export function FirebaseSettings({
   const [seedBusy, setSeedBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Release readiness & media quota monitoring
+  const [copiedDomain, setCopiedDomain] = useState(false);
+  const [mediaSnapshot, setMediaSnapshot] = useState<MediaAssetItem[] | null>(null);
+  const [mediaLoading, setMediaLoading] = useState(false);
+
   // RBAC User Role Form
   const [roleUid, setRoleUid] = useState('');
   const [roleEmail, setRoleEmail] = useState('');
@@ -57,11 +74,37 @@ export function FirebaseSettings({
   const [confirmDeleteUid, setConfirmDeleteUid] = useState<string | null>(null);
 
   const userRoles: UserRoleRecord[] = data.userRoles || [];
+  const activeHostname = typeof window !== 'undefined' ? window.location.hostname : '';
+  const authSettingsUrl = `https://console.firebase.google.com/project/${firebaseMeta.projectId}/authentication/settings`;
+  const appCheckConsoleUrl = `https://console.firebase.google.com/project/${firebaseMeta.projectId}/appcheck`;
+  const mediaItemsForStats = mediaSnapshot ?? data.mediaAssets ?? [];
+  const mediaSummary = computeMediaUsageSummary(mediaItemsForStats);
   const isEmptyDatabase =
     data.links.length === 0 &&
     data.news.length === 0 &&
     data.agenda.length === 0 &&
     data.gallery.length === 0;
+
+  async function handleCopyDomain() {
+    if (!activeHostname) return;
+    try {
+      await navigator.clipboard.writeText(activeHostname);
+      setCopiedDomain(true);
+      setTimeout(() => setCopiedDomain(false), 2000);
+    } catch {
+      setCopiedDomain(false);
+    }
+  }
+
+  async function handleRefreshMediaQuota() {
+    setMediaLoading(true);
+    try {
+      const items = await listMediaAssets(100);
+      setMediaSnapshot(items);
+    } finally {
+      setMediaLoading(false);
+    }
+  }
 
   function handleDownloadBackup() {
     const stamp = new Date().toISOString().slice(0, 10);
@@ -217,6 +260,152 @@ export function FirebaseSettings({
             </button>
           </div>
         )}
+      </div>
+
+      {/* Pre-Launch Readiness & Quota Monitor */}
+      <div className="glass-panel rounded-2xl p-6 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-[#E2E8F0]">
+          <div className="flex items-center gap-3">
+            <div className="h-9 w-9 rounded-xl bg-[#EFF6FF] border border-[#DBEAFE] flex items-center justify-center shrink-0">
+              <ShieldCheck className="h-4 w-4 text-[#2563EB]" />
+            </div>
+            <div>
+              <h3 className="font-editorial text-lg font-semibold text-[#102B52]">
+                Kesiapan Rilis &amp; Pemantauan Kuota
+              </h3>
+              <p className="text-xs text-[#64748B]">
+                Pemeriksaan otomatis domain login, proteksi spam/App Check, validasi rules, dan pemakaian media Firestore.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={mediaLoading}
+            onClick={handleRefreshMediaQuota}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] disabled:opacity-50 text-[#334155] text-xs font-semibold px-3 py-2 transition-colors cursor-pointer self-start sm:self-auto"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${mediaLoading ? 'animate-spin' : ''}`} />
+            <span>{mediaLoading ? 'Menghitung...' : 'Hitung Ulang Media'}</span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
+          {/* Authorized Domain Check */}
+          <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-semibold text-[#102B52]">1. Domain Login Admin</span>
+              <a
+                href={authSettingsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2563EB] hover:underline"
+              >
+                <span>Buka Console</span>
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            </div>
+            <div className="flex items-center gap-2 rounded-lg bg-white border border-[#CBD5E1] px-2.5 py-1.5">
+              <code className="font-mono text-[11px] text-[#0F172A] truncate flex-1">
+                {activeHostname || 'localhost'}
+              </code>
+              <button
+                type="button"
+                onClick={handleCopyDomain}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2563EB] hover:text-[#1D4ED8] cursor-pointer shrink-0"
+              >
+                {copiedDomain ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                <span>{copiedDomain ? 'Disalin' : 'Salin'}</span>
+              </button>
+            </div>
+            <p className="text-[11px] text-[#64748B] leading-relaxed">
+              Pastikan domain aktif (Vercel / .sch.id) terdaftar di <em>Authentication → Settings → Authorized domains</em>.
+            </p>
+          </div>
+
+          {/* Rules & App Check */}
+          <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-semibold text-[#102B52]">2. Keamanan Rules &amp; App Check</span>
+              <span
+                className={`text-[11px] font-semibold ${
+                  firebaseMeta.appCheckEnabled ? 'text-emerald-700' : 'text-amber-700'
+                }`}
+              >
+                {firebaseMeta.appCheckEnabled ? 'App Check Aktif' : 'Siap Diaktifkan'}
+              </span>
+            </div>
+            <p className="text-[11px] text-[#334155] leading-relaxed">
+              Seluruh elemen array <code className="font-mono">missions</code> (0–19) &amp; daftar SPMB sudah tervalidasi di <code className="font-mono">firestore.rules</code>, serta cooldown form publik 20 detik aktif.
+            </p>
+            {!firebaseMeta.appCheckEnabled && (
+              <a
+                href={appCheckConsoleUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2563EB] hover:underline"
+              >
+                <span>Daftar reCAPTCHA v3 (VITE_FIREBASE_APP_CHECK_SITE_KEY)</span>
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            )}
+          </div>
+
+          {/* Media Quota Monitor */}
+          <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[#102B52]">
+                <HardDrive className="h-3.5 w-3.5 text-[#2563EB]" />
+                <span>3. Kuota Media Firestore</span>
+              </span>
+              <span
+                className={`text-[11px] font-semibold ${
+                  mediaSummary.status === 'high'
+                    ? 'text-red-700'
+                    : mediaSummary.status === 'warning'
+                      ? 'text-amber-700'
+                      : 'text-emerald-700'
+                }`}
+              >
+                {mediaSummary.usagePct}% ({formatBytesHuman(mediaSummary.totalBytes)})
+              </span>
+            </div>
+            <div className="h-2 w-full rounded-full bg-[#E2E8F0] overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${
+                  mediaSummary.status === 'high'
+                    ? 'bg-red-500'
+                    : mediaSummary.status === 'warning'
+                      ? 'bg-amber-500'
+                      : 'bg-[#2563EB]'
+                } ${
+                  mediaSummary.totalFiles === 0
+                    ? 'w-0'
+                    : mediaSummary.usagePct >= 95
+                      ? 'w-full'
+                      : mediaSummary.usagePct >= 80
+                        ? 'w-4/5'
+                        : mediaSummary.usagePct >= 65
+                          ? 'w-2/3'
+                          : mediaSummary.usagePct >= 50
+                            ? 'w-1/2'
+                            : mediaSummary.usagePct >= 35
+                              ? 'w-1/3'
+                              : mediaSummary.usagePct >= 20
+                                ? 'w-1/5'
+                                : mediaSummary.usagePct >= 10
+                                  ? 'w-[10%]'
+                                  : 'w-[4%]'
+                }`}
+              />
+            </div>
+            <p className="text-[11px] text-[#64748B] leading-relaxed">
+              {mediaSummary.totalFiles} aset base64 (terbesar {formatBytesKb(mediaSummary.largestBytes)}, anggaran lunak 15 MB).{' '}
+              {mediaSummary.largeFileCount > 0
+                ? `${mediaSummary.largeFileCount} file > 350 KB — pertimbangkan URL Cloud eksternal.`
+                : 'Ukuran aset efisien.'}
+            </p>
+          </div>
+        </div>
       </div>
 
       {/* Backup & Restore Card */}

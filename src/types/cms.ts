@@ -325,6 +325,7 @@ export interface FirebaseMeta {
   projectId: string;
   databaseId: string;
   authDomain: string;
+  appCheckEnabled?: boolean;
 }
 
 export interface CmsData {
@@ -366,6 +367,7 @@ export type AdminSection =
   | 'testimonials'
   | 'activity'
   | 'backup'
+  | 'github'
   | 'settings';
 
 export type BackupScopeKey =

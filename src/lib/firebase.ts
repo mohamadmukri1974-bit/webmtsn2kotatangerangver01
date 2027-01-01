@@ -1,9 +1,25 @@
 import { initializeApp } from 'firebase/app';
+import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
 import { getAuth } from 'firebase/auth';
 import { doc, getDocFromServer, initializeFirestore } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 const app = initializeApp(firebaseConfig);
+
+// Optional Firebase App Check: activates automatically once VITE_FIREBASE_APP_CHECK_SITE_KEY is set.
+const appCheckSiteKey = (import.meta.env.VITE_FIREBASE_APP_CHECK_SITE_KEY as string | undefined)?.trim();
+let appCheckEnabled = false;
+if (typeof window !== 'undefined' && appCheckSiteKey) {
+  try {
+    initializeAppCheck(app, {
+      provider: new ReCaptchaV3Provider(appCheckSiteKey),
+      isTokenAutoRefreshEnabled: true,
+    });
+    appCheckEnabled = true;
+  } catch (err) {
+    console.warn('Firebase App Check gagal diinisialisasi:', err);
+  }
+}
 
 // CRITICAL: Pass firestoreDatabaseId explicitly so the app connects to the provisioned Enterprise database.
 // experimentalAutoDetectLongPolling prevents false offline/unavailable errors behind iframes, proxies, or mobile networks.
@@ -22,6 +38,7 @@ export const firebaseMeta = {
   databaseId: firebaseConfig.firestoreDatabaseId,
   authDomain: firebaseConfig.authDomain,
   storageBucket: firebaseConfig.storageBucket,
+  appCheckEnabled,
 };
 
 export enum OperationType {
