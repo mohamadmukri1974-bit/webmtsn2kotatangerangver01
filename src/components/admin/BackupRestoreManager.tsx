@@ -41,6 +41,7 @@ const SCOPE_META: Array<{ key: BackupScopeKey; label: string; desc: string }> = 
   { key: 'pages', label: 'Halaman Website', desc: 'Program unggulan & halaman informasi' },
   { key: 'documents', label: 'Dokumen Download', desc: 'Arsip surat edaran & formulir' },
   { key: 'spmb', label: 'Informasi SPMB', desc: 'Syarat, jadwal, alur & tautan daftar' },
+  { key: 'testimonials', label: 'Pesan & Testimoni', desc: 'Pesan alumni, siswa, rating & lampiran karya' },
   { key: 'mediaAssets', label: 'File Media Terunggah', desc: 'Foto internal (media://) — ukuran file lebih besar' },
 ];
 
@@ -123,6 +124,7 @@ export function BackupRestoreManager({
       pages: data.pages.length,
       documents: data.documents.length,
       spmb: data.spmb?.title ? 1 : 0,
+      testimonials: (data.testimonials || []).length,
       mediaAssets: data.mediaAssets.length,
       messages: data.messages.length,
       activityLogs: data.activityLogs.length,

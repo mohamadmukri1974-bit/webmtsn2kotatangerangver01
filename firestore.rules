@@ -476,6 +476,36 @@ service cloud.firestore {
         && data.updated_at is timestamp;
     }
 
+    function isValidTestimonial(data) {
+      return data.keys().hasAll([
+          'sender_name', 'sender_role', 'group_label', 'rating', 'message',
+          'avatar_url', 'attachment_urls', 'is_published', 'sort_order',
+          'created_at', 'updated_at'
+        ])
+        && data.keys().hasOnly([
+          'sender_name', 'sender_role', 'group_label', 'rating', 'message',
+          'avatar_url', 'attachment_urls', 'is_published', 'sort_order',
+          'created_at', 'updated_at'
+        ])
+        && data.sender_name is string && data.sender_name.size() >= 1 && data.sender_name.size() <= 120
+        && data.sender_role is string && data.sender_role.size() <= 100
+        && data.group_label is string && data.group_label.size() >= 1 && data.group_label.size() <= 40
+        && data.rating is number && data.rating >= 1 && data.rating <= 5
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 1500
+        && isSafeOptionalImageRef(data.avatar_url)
+        && data.attachment_urls is list && data.attachment_urls.size() <= 6
+        && (data.attachment_urls.size() < 1 || isSafeRequiredImageRef(data.attachment_urls[0]))
+        && (data.attachment_urls.size() < 2 || isSafeRequiredImageRef(data.attachment_urls[1]))
+        && (data.attachment_urls.size() < 3 || isSafeRequiredImageRef(data.attachment_urls[2]))
+        && (data.attachment_urls.size() < 4 || isSafeRequiredImageRef(data.attachment_urls[3]))
+        && (data.attachment_urls.size() < 5 || isSafeRequiredImageRef(data.attachment_urls[4]))
+        && (data.attachment_urls.size() < 6 || isSafeRequiredImageRef(data.attachment_urls[5]))
+        && data.is_published is bool
+        && data.sort_order is number && data.sort_order >= 0 && data.sort_order <= 10000
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
     function isValidContactMessage(data) {
       return data.keys().hasAll([
           'sender_name', 'sender_email', 'sender_phone', 'subject',
@@ -858,6 +888,26 @@ service cloud.firestore {
         && (isContentEditor() || isContributor());
       allow update: if false;
       allow delete: if isVerifiedUser() && isValidId(assetId) && isContentEditor();
+    }
+
+    match /testimonials/{testimonialId} {
+      allow get: if isValidId(testimonialId) && (existing().is_published == true || canViewDrafts());
+      allow list: if existing().is_published == true || canViewDrafts();
+      allow create: if isValidId(testimonialId)
+        && isValidTestimonial(incoming())
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time
+        && (
+          (incoming().is_published == false && incoming().sort_order == 0)
+          || (isVerifiedUser() && isContentEditor())
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(testimonialId)
+        && isValidTestimonial(incoming())
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        && isContentEditor();
+      allow delete: if isVerifiedUser() && isValidId(testimonialId) && isContentEditor();
     }
   }
 }

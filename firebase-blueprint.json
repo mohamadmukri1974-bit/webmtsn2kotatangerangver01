@@ -311,6 +311,25 @@
         "created_at": { "type": "string", "format": "date-time" }
       },
       "required": ["data_url", "mime_type", "folder", "file_name", "size_bytes", "uploaded_by", "created_at"]
+    },
+    "TestimonialMessage": {
+      "title": "TestimonialMessage",
+      "description": "Pesan, kesan, dan lampiran hasil karya alumni/siswa/orang tua (ditampilkan sebagai kartu bertumpuk setelah disetujui admin).",
+      "type": "object",
+      "properties": {
+        "sender_name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "sender_role": { "type": "string", "maxLength": 100 },
+        "group_label": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "rating": { "type": "number" },
+        "message": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "avatar_url": { "type": "string", "maxLength": 500 },
+        "attachment_urls": { "type": "array" },
+        "is_published": { "type": "boolean" },
+        "sort_order": { "type": "number" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sender_name", "sender_role", "group_label", "rating", "message", "avatar_url", "attachment_urls", "is_published", "sort_order", "created_at", "updated_at"]
     }
   },
   "firestore": {
@@ -365,6 +384,10 @@
     "/media_assets/{assetId}": {
       "schema": { "$ref": "#/entities/MediaAsset" },
       "description": "Aset foto terkompresi yang diunggah admin dari perangkat (baca publik via get, list khusus editor+)."
+    },
+    "/testimonials/{testimonialId}": {
+      "schema": { "$ref": "#/entities/TestimonialMessage" },
+      "description": "Pesan, kesan, dan karya alumni/siswa/orang tua (baca publik hanya is_published == true; kiriman publik wajib is_published == false)."
     }
   }
 }

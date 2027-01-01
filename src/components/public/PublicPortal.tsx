@@ -38,6 +38,7 @@ import type {
   GalleryItem,
   NewsCategory,
   NewsPost,
+  TestimonialMessage,
   WebsitePage,
 } from '../../types/cms';
 import {
@@ -54,12 +55,13 @@ import { PROFILE_COPY_DEFAULTS } from '../../lib/seedData';
 import { BrandEmblem } from '../common/BrandEmblem';
 import { SafeImage } from '../common/SafeImage';
 import { SafeRichText } from '../common/SafeRichText';
+import { TestimonialsShowcase } from './TestimonialsShowcase';
 
 function textOr(value: string | undefined, fallback: string): string {
   return value && value.trim() ? value.trim() : fallback;
 }
 
-const SECTION_IDS = ['beranda', 'layanan', 'spmb', 'profil', 'halaman', 'pengumuman', 'berita', 'agenda', 'dokumen', 'galeri', 'kontak'] as const;
+const SECTION_IDS = ['beranda', 'layanan', 'spmb', 'profil', 'halaman', 'pengumuman', 'berita', 'agenda', 'dokumen', 'galeri', 'testimoni', 'kontak'] as const;
 
 function RevealSection({
   children,
@@ -110,6 +112,9 @@ interface PublicPortalProps {
   onSubmitMessage: (
     payload: Omit<ContactMessage, 'id' | 'is_read' | 'created_at'>,
   ) => Promise<void>;
+  onSubmitTestimonial: (
+    payload: Omit<TestimonialMessage, 'id' | 'is_published' | 'sort_order' | 'created_at' | 'updated_at'>,
+  ) => Promise<void>;
 }
 
 const NEWS_FILTERS: Array<'Semua' | NewsCategory> = [
@@ -135,8 +140,20 @@ export function PublicPortal({
   onRetryLoad,
   onOpenAdmin,
   onSubmitMessage,
+  onSubmitTestimonial,
 }: PublicPortalProps) {
-  const { profile, links, news, announcements = [], agenda, gallery, pages = [], documents = [], spmb } = data;
+  const {
+    profile,
+    links,
+    news,
+    announcements = [],
+    agenda,
+    gallery,
+    pages = [],
+    documents = [],
+    spmb,
+    testimonials = [],
+  } = data;
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [servicesOpen, setServicesOpen] = useState(false);
@@ -2144,6 +2161,12 @@ export function PublicPortal({
             )}
           </RevealSection>
         </section>
+
+        {/* PESAN, KESAN & KARYA (STACKED CARD CAROUSEL) */}
+        <TestimonialsShowcase
+          items={testimonials}
+          onSubmitPublicTestimonial={onSubmitTestimonial}
+        />
 
         {/* KONTAK & FORMULIR PESAN */}
         <section id="kontak" className="bg-white py-16 lg:py-24">

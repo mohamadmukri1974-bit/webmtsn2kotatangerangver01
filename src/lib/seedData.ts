@@ -172,6 +172,7 @@ export const EMPTY_CMS_DATA: CmsData = {
   spmb: EMPTY_SPMB,
   mediaAssets: [],
   messages: [],
+  testimonials: [],
   activityLogs: [],
   userRoles: [],
 };

@@ -275,6 +275,21 @@ export interface ContactMessage {
   updated_at?: string;
 }
 
+export interface TestimonialMessage {
+  id: string;
+  sender_name: string;
+  sender_role: string;
+  group_label: string;
+  rating: number;
+  message: string;
+  avatar_url: string;
+  attachment_urls: string[];
+  is_published: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at?: string;
+}
+
 export interface UserRoleRecord {
   uid: string;
   email: string;
@@ -324,6 +339,7 @@ export interface CmsData {
   spmb: SpmbInfo;
   mediaAssets: MediaAssetItem[];
   messages: ContactMessage[];
+  testimonials: TestimonialMessage[];
   activityLogs: ActivityLog[];
   userRoles?: UserRoleRecord[];
 }
@@ -347,6 +363,7 @@ export type AdminSection =
   | 'links'
   | 'profile'
   | 'messages'
+  | 'testimonials'
   | 'activity'
   | 'backup'
   | 'settings';
@@ -361,6 +378,7 @@ export type BackupScopeKey =
   | 'pages'
   | 'documents'
   | 'spmb'
+  | 'testimonials'
   | 'mediaAssets';
 
 export type BackupRestoreMode = 'merge' | 'replace';

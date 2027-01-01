@@ -14,6 +14,7 @@ import type {
   NewsPost,
   SchoolProfile,
   SpmbInfo,
+  TestimonialMessage,
   ToastMessage,
   WebsitePage,
   WorkflowStatus,
@@ -35,6 +36,7 @@ import {
   deleteMessage,
   deleteNews,
   deletePage,
+  deleteTestimonial,
   deleteUserRole,
   loadCmsData,
   recordActivityLog,
@@ -46,9 +48,11 @@ import {
   signInWithGoogle,
   signOutAdmin,
   submitContactMessage,
+  submitPublicTestimonial,
   subscribeAuthChanges,
   swapLinkOrder,
   toggleMessageRead,
+  toggleTestimonialPublished,
   updateWorkflowStatus,
   upsertAgenda,
   upsertAnnouncement,
@@ -57,6 +61,7 @@ import {
   upsertLink,
   upsertNews,
   upsertPage,
+  upsertTestimonial,
   upsertUserRole,
   type AdminUserState,
 } from './lib/cmsService';
@@ -489,6 +494,67 @@ export default function App() {
     );
   }
 
+  async function handleSubmitTestimonial(
+    payload: Omit<TestimonialMessage, 'id' | 'is_published' | 'sort_order' | 'created_at' | 'updated_at'>,
+  ) {
+    try {
+      await submitPublicTestimonial(payload);
+      pushToast('success', 'Terima kasih! Pesan Anda dikirim dan menunggu persetujuan admin.');
+      if (adminUser?.role) {
+        const fresh = await loadCmsData(adminUser.role);
+        setData(fresh);
+      }
+    } catch (err) {
+      const msg = extractFriendlyErrorMessage(err, 'Gagal mengirim pesan.');
+      pushToast('error', msg);
+      throw new Error(msg);
+    }
+  }
+
+  async function handleSaveTestimonial(
+    item: Omit<TestimonialMessage, 'created_at' | 'updated_at'>,
+  ) {
+    const role = requireRole();
+    await runCrud(
+      () => upsertTestimonial(item, role),
+      item.id ? 'Pesan & testimoni diperbarui.' : 'Pesan & testimoni baru ditambahkan.',
+      {
+        action: item.id ? 'UPDATE' : 'CREATE',
+        entity: 'testimonials',
+        entityId: item.id || undefined,
+        summary: `${item.id ? 'Memperbarui' : 'Menambah'} pesan dari ${item.sender_name}`,
+      },
+    );
+  }
+
+  async function handleToggleTestimonialPublish(id: string, isPublished: boolean) {
+    const role = requireRole();
+    await runCrud(
+      () => toggleTestimonialPublished(id, isPublished, role),
+      isPublished ? 'Pesan disetujui & ditayangkan di portal publik.' : 'Pesan disembunyikan dari portal publik.',
+      {
+        action: isPublished ? 'PUBLISH' : 'UPDATE',
+        entity: 'testimonials',
+        entityId: id,
+        summary: isPublished ? 'Menayangkan pesan testimoni' : 'Menyembunyikan pesan testimoni',
+      },
+    );
+  }
+
+  async function handleDeleteTestimonial(id: string) {
+    const role = requireRole();
+    await runCrud(
+      () => deleteTestimonial(id, role),
+      'Pesan & testimoni dihapus.',
+      {
+        action: 'DELETE',
+        entity: 'testimonials',
+        entityId: id,
+        summary: 'Menghapus pesan testimoni',
+      },
+    );
+  }
+
   async function handleSaveUserRole(entry: {
     uid: string;
     email: string;
@@ -697,6 +763,9 @@ export default function App() {
             onSaveProfile={handleSaveProfile}
             onToggleMessageRead={handleToggleMessageRead}
             onDeleteMessage={handleDeleteMessage}
+            onSaveTestimonial={handleSaveTestimonial}
+            onToggleTestimonialPublish={handleToggleTestimonialPublish}
+            onDeleteTestimonial={handleDeleteTestimonial}
             onExportBackup={handleExportBackup}
             onImportBackup={handleImportBackup}
             onRestoreWithOptions={handleRestoreWithOptions}
@@ -723,6 +792,7 @@ export default function App() {
           onRetryLoad={() => refreshData(adminUser?.role ?? null)}
           onOpenAdmin={navigateToAdmin}
           onSubmitMessage={handleSubmitMessage}
+          onSubmitTestimonial={handleSubmitTestimonial}
         />
       )}
 

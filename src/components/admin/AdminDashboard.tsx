@@ -18,6 +18,7 @@ import {
   Mail,
   Megaphone,
   Menu,
+  MessageSquareQuote,
   Newspaper,
   School,
   ShieldCheck,
@@ -39,6 +40,7 @@ import type {
   NewsPost,
   SchoolProfile,
   SpmbInfo,
+  TestimonialMessage,
   WebsitePage,
   WorkflowStatus,
 } from '../../types/cms';
@@ -62,6 +64,7 @@ import {
 } from './CmsExtraManagers';
 import { FirebaseSettings } from './FirebaseSettings';
 import { BackupRestoreManager } from './BackupRestoreManager';
+import { TestimonialsManager } from './TestimonialsManager';
 
 interface AdminDashboardProps {
   data: CmsData;
@@ -97,6 +100,9 @@ interface AdminDashboardProps {
   onSaveProfile: (profile: SchoolProfile) => Promise<void>;
   onToggleMessageRead: (id: string, isRead: boolean) => Promise<void>;
   onDeleteMessage: (id: string) => Promise<void>;
+  onSaveTestimonial: (item: Omit<TestimonialMessage, 'created_at' | 'updated_at'>) => Promise<void>;
+  onToggleTestimonialPublish: (id: string, isPublished: boolean) => Promise<void>;
+  onDeleteTestimonial: (id: string) => Promise<void>;
   onExportBackup: (meta?: { fileName: string; itemCount: number }) => void;
   onImportBackup: (backup: CmsData) => Promise<void>;
   onRestoreWithOptions: (
@@ -126,6 +132,7 @@ const SECTION_META: Record<AdminSection, { label: string; group: string }> = {
   links: { label: 'Menu Navigasi', group: 'Layanan' },
   profile: { label: 'Profil & Identitas', group: 'Layanan' },
   messages: { label: 'Pesan Masuk', group: 'Layanan' },
+  testimonials: { label: 'Pesan & Testimoni', group: 'Layanan' },
   activity: { label: 'Log Aktivitas', group: 'Sistem' },
   backup: { label: 'Backup & Restore', group: 'Sistem' },
   settings: { label: 'Pengguna & RBAC', group: 'Sistem' },
@@ -159,6 +166,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
     const reviewPages = data.pages.filter((p) => p.workflow_status === 'review').length;
     const pendingReviews = reviewNews + reviewAnn + reviewPages;
     const unreadMessages = data.messages.filter((m) => !m.is_read).length;
+    const pendingTestimonials = (data.testimonials || []).filter((t) => !t.is_published).length;
 
     return {
       newsTotal: data.news.length,
@@ -176,9 +184,10 @@ export function AdminDashboard(props: AdminDashboardProps) {
       linksActive: data.links.filter((l) => l.is_active).length,
       usersCount: (data.userRoles?.length || 0) + 1,
       unreadMessages,
+      pendingTestimonials,
       totalMessages: data.messages.length,
       pendingReviews,
-      totalNotifications: unreadMessages + pendingReviews,
+      totalNotifications: unreadMessages + pendingReviews + pendingTestimonials,
       reviewNews,
       reviewAnn,
       reviewPages,
@@ -231,6 +240,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
         { key: 'links', label: 'Menu Navigasi', Icon: Link2, count: stats.linksActive },
         { key: 'profile', label: 'Profil & Identitas', Icon: School },
         { key: 'messages', label: 'Pesan Masuk', Icon: Mail, count: stats.unreadMessages || undefined, visible: canManageMessages },
+        { key: 'testimonials', label: 'Pesan & Testimoni', Icon: MessageSquareQuote, count: stats.pendingTestimonials || undefined },
       ],
     },
     {
@@ -873,6 +883,16 @@ export function AdminDashboard(props: AdminDashboardProps) {
               canManage={canManageMessages}
               onToggleRead={props.onToggleMessageRead}
               onDelete={props.onDeleteMessage}
+            />
+          )}
+
+          {section === 'testimonials' && (
+            <TestimonialsManager
+              items={data.testimonials || []}
+              canEdit={canEditContent}
+              onSave={props.onSaveTestimonial}
+              onTogglePublish={props.onToggleTestimonialPublish}
+              onDelete={props.onDeleteTestimonial}
             />
           )}
 

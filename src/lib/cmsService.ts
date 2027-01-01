@@ -40,6 +40,7 @@ import type {
   SpmbBannerFit,
   SpmbBannerLayout,
   SpmbInfo,
+  TestimonialMessage,
   UserRoleRecord,
   WebsitePage,
   WorkflowStatus,
@@ -680,6 +681,42 @@ export async function loadCmsData(role: AdminRole | null = null): Promise<CmsDat
     }
   }
 
+  // Testimonials / Pesan, Kesan & Karya (public sees published only; draft viewers see all)
+  let testimonials: TestimonialMessage[] = [];
+  try {
+    const q = canViewDrafts
+      ? query(collection(db, 'testimonials'), limit(MAX_ITEMS))
+      : query(collection(db, 'testimonials'), where('is_published', '==', true), limit(MAX_ITEMS));
+    const snap = await getDocs(q);
+    testimonials = snap.docs
+      .map((d) => {
+        const raw = d.data();
+        const rawAttachments = Array.isArray(raw.attachment_urls)
+          ? raw.attachment_urls.map((u) => String(u || '').trim()).filter(Boolean).slice(0, 6)
+          : [];
+        return {
+          id: d.id,
+          sender_name: String(raw.sender_name || ''),
+          sender_role: String(raw.sender_role || ''),
+          group_label: String(raw.group_label || 'Alumni'),
+          rating: Math.min(5, Math.max(1, Math.round(Number(raw.rating) || 5))),
+          message: String(raw.message || ''),
+          avatar_url: String(raw.avatar_url || ''),
+          attachment_urls: rawAttachments,
+          is_published: Boolean(raw.is_published),
+          sort_order: Number(raw.sort_order ?? 0),
+          created_at: toIsoString(raw.created_at),
+          updated_at: toIsoString(raw.updated_at),
+        };
+      })
+      .sort((a, b) => {
+        if (a.sort_order !== b.sort_order) return a.sort_order - b.sort_order;
+        return b.created_at.localeCompare(a.created_at);
+      });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'testimonials');
+  }
+
   return {
     profile: profileData,
     links,
@@ -692,6 +729,7 @@ export async function loadCmsData(role: AdminRole | null = null): Promise<CmsDat
     spmb,
     mediaAssets,
     messages,
+    testimonials,
     activityLogs,
     userRoles,
   };
@@ -1445,6 +1483,116 @@ export async function deleteMessage(id: string, role: AdminRole): Promise<CmsDat
   return loadCmsData(role);
 }
 
+// ---------- Testimonials / Pesan, Kesan & Karya ----------
+
+function sanitizeTestimonialPayload(
+  item: Omit<TestimonialMessage, 'id' | 'created_at' | 'updated_at'>,
+  forcePublicPending = false,
+) {
+  const senderName = clampString(item.sender_name, 120);
+  if (!senderName) {
+    throw new Error('Nama pengirim wajib diisi.');
+  }
+  const message = clampString(item.message, 1500);
+  if (!message) {
+    throw new Error('Isi pesan atau kesan wajib diisi.');
+  }
+  const groupLabel = clampString(item.group_label || 'Alumni', 40) || 'Alumni';
+  const rawAttachments = Array.isArray(item.attachment_urls) ? item.attachment_urls : [];
+  const attachmentUrls = rawAttachments
+    .map((u) => sanitizeOptionalImageUrlForWrite(String(u || '').trim()))
+    .filter(Boolean)
+    .slice(0, 6);
+
+  return {
+    sender_name: senderName,
+    sender_role: clampString(item.sender_role || '', 100),
+    group_label: groupLabel,
+    rating: Math.min(5, Math.max(1, Math.round(Number(item.rating) || 5))),
+    message,
+    avatar_url: sanitizeOptionalImageUrlForWrite(item.avatar_url || ''),
+    attachment_urls: attachmentUrls,
+    is_published: forcePublicPending ? false : Boolean(item.is_published),
+    sort_order: forcePublicPending
+      ? 0
+      : Math.max(0, Math.min(10000, Math.round(Number(item.sort_order) || 0))),
+  };
+}
+
+export async function submitPublicTestimonial(
+  payload: Omit<TestimonialMessage, 'id' | 'is_published' | 'sort_order' | 'created_at' | 'updated_at'>,
+): Promise<void> {
+  const id = sanitizeId(undefined, 'testi');
+  const path = `testimonials/${id}`;
+  const clean = sanitizeTestimonialPayload(
+    { ...payload, is_published: false, sort_order: 0 },
+    true,
+  );
+  try {
+    await setDoc(doc(db, 'testimonials', id), {
+      ...clean,
+      created_at: serverTimestamp(),
+      updated_at: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function upsertTestimonial(
+  item: Omit<TestimonialMessage, 'created_at' | 'updated_at'>,
+  role: AdminRole,
+): Promise<CmsData> {
+  const isNew = !item.id;
+  const id = sanitizeId(item.id || undefined, 'testi');
+  const path = `testimonials/${id}`;
+  const clean = sanitizeTestimonialPayload(item, false);
+  try {
+    if (isNew) {
+      await setDoc(doc(db, 'testimonials', id), {
+        ...clean,
+        created_at: serverTimestamp(),
+        updated_at: serverTimestamp(),
+      });
+    } else {
+      await updateDoc(doc(db, 'testimonials', id), {
+        ...clean,
+        updated_at: serverTimestamp(),
+      });
+    }
+  } catch (error) {
+    handleFirestoreError(error, isNew ? OperationType.CREATE : OperationType.UPDATE, path);
+  }
+  return loadCmsData(role);
+}
+
+export async function toggleTestimonialPublished(
+  id: string,
+  isPublished: boolean,
+  role: AdminRole,
+): Promise<CmsData> {
+  const path = `testimonials/${id}`;
+  try {
+    await updateDoc(doc(db, 'testimonials', id), {
+      is_published: Boolean(isPublished),
+      updated_at: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+  return loadCmsData(role);
+}
+
+export async function deleteTestimonial(id: string, role: AdminRole): Promise<CmsData> {
+  const path = `testimonials/${id}`;
+  try {
+    await deleteDoc(doc(db, 'testimonials', id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+  return loadCmsData(role);
+}
+
 // ---------- User Roles Management (Super Admin Only) ----------
 
 export async function upsertUserRole(
@@ -1559,6 +1707,7 @@ export const DEFAULT_BACKUP_SCOPES: BackupScopeKey[] = [
   'pages',
   'documents',
   'spmb',
+  'testimonials',
 ];
 
 const ALLOWED_LINK_ICONS = new Set([
@@ -1611,6 +1760,7 @@ export async function buildBackupEnvelope(
   if (scopeSet.has('pages')) payloadData.pages = data.pages;
   if (scopeSet.has('documents')) payloadData.documents = data.documents;
   if (scopeSet.has('spmb')) payloadData.spmb = data.spmb;
+  if (scopeSet.has('testimonials')) payloadData.testimonials = data.testimonials;
   if (scopeSet.has('mediaAssets')) payloadData.mediaAssets = freshMedia;
   if (options?.includeMessages) payloadData.messages = data.messages;
   if (options?.includeLogs) payloadData.activityLogs = data.activityLogs;
@@ -1625,6 +1775,7 @@ export async function buildBackupEnvelope(
     pages: scopeSet.has('pages') ? data.pages.length : 0,
     documents: scopeSet.has('documents') ? data.documents.length : 0,
     spmb: scopeSet.has('spmb') && data.spmb?.title ? 1 : 0,
+    testimonials: scopeSet.has('testimonials') ? data.testimonials.length : 0,
     mediaAssets: scopeSet.has('mediaAssets') ? freshMedia.length : 0,
     messages: options?.includeMessages ? data.messages.length : 0,
     activityLogs: options?.includeLogs ? data.activityLogs.length : 0,
@@ -1667,6 +1818,7 @@ export function inspectBackupPayload(raw: unknown): BackupInspection {
     Array.isArray(root.pages) ||
     Array.isArray(root.documents) ||
     Boolean(root.spmb && typeof root.spmb === 'object' && root.spmb.title) ||
+    Array.isArray(root.testimonials) ||
     Array.isArray(root.mediaAssets);
 
   if (!hasAnySection) {
@@ -1698,6 +1850,7 @@ export function inspectBackupPayload(raw: unknown): BackupInspection {
     spmb: spmbValid ? { ...EMPTY_SPMB, ...root.spmb, id: 'main' } : EMPTY_SPMB,
     mediaAssets: validMedia,
     messages: Array.isArray(root.messages) ? root.messages : [],
+    testimonials: Array.isArray(root.testimonials) ? root.testimonials : [],
     activityLogs: Array.isArray(root.activityLogs) ? root.activityLogs : [],
   };
 
@@ -1716,6 +1869,8 @@ export function inspectBackupPayload(raw: unknown): BackupInspection {
       ...data.news.map((n) => n.image_url),
       ...data.gallery.map((g) => g.image_url),
       ...data.pages.map((p) => p.image_url),
+      ...data.testimonials.map((t) => t.avatar_url),
+      ...data.testimonials.flatMap((t) => (Array.isArray(t.attachment_urls) ? t.attachment_urls : [])),
     ].some((u) => typeof u === 'string' && u.startsWith('media://'));
 
   if (hasMediaRefs && validMedia.length === 0) {
@@ -1742,6 +1897,7 @@ export function inspectBackupPayload(raw: unknown): BackupInspection {
       pages: data.pages.length,
       documents: data.documents.length,
       spmb: spmbValid ? 1 : 0,
+      testimonials: data.testimonials.length,
       mediaAssets: validMedia.length,
       messages: data.messages.length,
       activityLogs: data.activityLogs.length,
@@ -1948,6 +2104,31 @@ export async function restoreBackupWithOptions(
     });
   }
 
+  if (activeScopes.has('testimonials')) {
+    (backup.testimonials || []).forEach((item) => {
+      const safeAttachments = (Array.isArray(item.attachment_urls) ? item.attachment_urls : [])
+        .map((u) => sanitizeOptionalImageUrlForWrite(u))
+        .filter(Boolean)
+        .slice(0, 6);
+      ops.push({
+        col: 'testimonials',
+        id: sanitizeId(item.id, 'testi'),
+        data: {
+          sender_name: clampString(item.sender_name, 120) || 'Alumni',
+          sender_role: clampString(item.sender_role || '', 100),
+          group_label: clampString(item.group_label || 'Alumni', 40) || 'Alumni',
+          rating: Math.min(5, Math.max(1, Math.round(Number(item.rating) || 5))),
+          message: clampString(item.message, 1500) || '-',
+          avatar_url: sanitizeOptionalImageUrlForWrite(item.avatar_url || ''),
+          attachment_urls: safeAttachments,
+          is_published: Boolean(item.is_published),
+          sort_order: Math.max(0, Math.min(10000, Math.round(Number(item.sort_order) || 0))),
+          updated_at: serverTimestamp(),
+        },
+      });
+    });
+  }
+
   const mediaList = activeScopes.has('mediaAssets') ? (backup.mediaAssets || []) : [];
   const totalSteps = Math.max(1, ops.length + mediaList.length);
   let processed = 0;
@@ -2051,6 +2232,7 @@ export async function restoreBackupWithOptions(
       { scope: 'gallery', col: 'gallery_items' },
       { scope: 'pages', col: 'website_pages' },
       { scope: 'documents', col: 'documents' },
+      { scope: 'testimonials', col: 'testimonials' },
     ];
     for (const entry of scopeToCol) {
       if (!activeScopes.has(entry.scope)) continue;
