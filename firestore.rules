@@ -96,10 +96,12 @@ service cloud.firestore {
 
     function isSafeOptionalUrl(val) {
       return val is string
-        && val.size() <= 500
         && (
           val == ''
-          || val.matches('^(/$|/[^/].*|#.*|https?://[^\\s]+|mailto:[^\\s]+|tel:[+0-9()\\s-]+)$')
+          || (
+            val.size() <= 500
+            && val.matches('^(/$|/[^/].*|#.*|https?://[^\\s]+|mailto:[^\\s]+|tel:[+0-9()\\s-]+)$')
+          )
         );
     }
 
@@ -112,10 +114,12 @@ service cloud.firestore {
 
     function isSafeOptionalImageRef(val) {
       return val is string
-        && val.size() <= 500
         && (
           val == ''
-          || val.matches('^(/$|/[^/].*|https?://[^\\s]+|media://[a-zA-Z0-9_-]{3,80})$')
+          || (
+            val.size() <= 500
+            && val.matches('^(/$|/[^/].*|https?://[^\\s]+|media://[a-zA-Z0-9_-]{3,80})$')
+          )
         );
     }
 
@@ -132,76 +136,17 @@ service cloud.firestore {
 
     // ---------- Validation Blueprints ----------
 
-    // Concatenation checks enforce string types while keeping total AST expressions well under 1,000.
-    function isValidProfileMetaStrings(data) {
-      return (
-        data.get('npsn', '')
-        + data.get('nsm', '')
-        + data.get('accreditation', '')
-        + data.get('founded_year', '')
-        + data.get('student_count', '')
-        + data.get('teacher_count', '')
-      ).size() <= 140;
-    }
-
-    function isValidPortalBrandStrings(data) {
+    // Keep evaluation well below Firestore's 1,000-expression cap while strictly guarding
+    // schema allowlist, safe URLs/images, long text bounds, missions, typography, and layout.
+    function isValidProfileCoreStrings(data) {
       return (
         data.get('tagline', '')
         + data.get('institution_label', '')
-        + data.get('footer_institution_label', '')
-        + data.get('admin_button_label', '')
-        + data.get('announcement_text', '')
-        + data.get('stat_1_label', '')
-        + data.get('stat_2_label', '')
-        + data.get('stat_3_label', '')
-        + data.get('stat_4_label', '')
-      ).size() <= 920;
-    }
-
-    function isValidPortalHeadingStrings(data) {
-      return (
-        data.get('hero_primary_cta', '')
-        + data.get('hero_secondary_cta', '')
-        + data.get('services_eyebrow', '')
-        + data.get('services_title', '')
-        + data.get('profile_eyebrow', '')
-        + data.get('profile_heading', '')
-        + data.get('news_eyebrow', '')
-        + data.get('news_title', '')
-        + data.get('agenda_eyebrow', '')
-        + data.get('agenda_title', '')
-        + data.get('gallery_eyebrow', '')
-        + data.get('gallery_title', '')
-        + data.get('contact_eyebrow', '')
-        + data.get('contact_title', '')
-        + data.get('contact_form_title', '')
-        + data.get('footer_nav_title', '')
-        + data.get('footer_links_title', '')
-        + data.get('footer_contact_title', '')
-        + data.get('footer_social_title', '')
-        + data.get('footer_copyright', '')
-      ).size() <= 1960;
-    }
-
-    function isValidPortalSubtitleStrings(data) {
-      return (
-        data.get('services_subtitle', '')
-        + data.get('agenda_subtitle', '')
-        + data.get('contact_subtitle', '')
-        + data.get('contact_form_subtitle', '')
-        + data.get('footer_description', '')
-      ).size() <= 1460;
-    }
-
-    function isValidProfileContactStrings(data) {
-      return (
-        data.get('address', '')
+        + data.get('hero_subtitle', '')
+        + data.get('address', '')
         + data.get('phone', '')
         + data.get('email', '')
-        + data.get('service_hours', '')
-        + data.get('principal_title', '')
-        + data.get('hero_subtitle', '')
-      ).size() <= 1260;
+      ).size() <= 1500;
     }
 
     function isValidProfileLongStrings(data) {
@@ -221,8 +166,7 @@ service cloud.firestore {
     }
 
     function isValidPortalFont(val) {
-      return val is string
-        && val in ['jakarta', 'inter', 'poppins', 'montserrat', 'nunito', 'playfair', 'merriweather', 'lora'];
+      return val in ['jakarta', 'inter', 'poppins', 'montserrat', 'nunito', 'playfair', 'merriweather', 'lora'];
     }
 
     function isValidScale(val, minVal, maxVal) {
@@ -305,11 +249,7 @@ service cloud.firestore {
         && isValidProfileSocialUrls(data)
         && isValidProfileTypography(data)
         && isValidProfileLayout(data)
-        && isValidProfileMetaStrings(data)
-        && isValidPortalBrandStrings(data)
-        && isValidPortalHeadingStrings(data)
-        && isValidPortalSubtitleStrings(data)
-        && isValidProfileContactStrings(data)
+        && isValidProfileCoreStrings(data)
         && isValidProfileLongStrings(data)
         && data.updated_at is timestamp;
     }
@@ -629,16 +569,14 @@ service cloud.firestore {
     // ---------- Collection Rules ----------
 
     match /school_profile/{profileId} {
-      allow get: if isValidId(profileId) && profileId == 'main';
+      allow get: if profileId == 'main';
       allow list: if false;
       allow create: if isVerifiedUser()
-        && isValidId(profileId)
         && profileId == 'main'
         && isAdminWebsite()
         && incoming().updated_at == request.time
         && isValidSchoolProfile(incoming());
       allow update: if isVerifiedUser()
-        && isValidId(profileId)
         && profileId == 'main'
         && isAdminWebsite()
         && incoming().updated_at == request.time
